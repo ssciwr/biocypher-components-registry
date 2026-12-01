@@ -58,7 +58,7 @@ uv run pytest
 Run a specific test file:
 
 ```bash
-uv run pytest tests/unit/test_cli_submit.py
+uv run pytest tests/unit/cli/test_cli_register.py
 ```
 
 The synchronous-processing tests also run against the disposable PostgreSQL container when `REGISTRY_TEST_POSTGRES_CONTAINER` names the running container. Each case creates and removes its own uniquely named schema; existing tables are not cleared. For example:
@@ -76,17 +76,18 @@ Show available commands:
 uv run cli.py --help
 ```
 
-Submit an adapter registration (persisted to the configured database):
+Register a public repository using GitHub device login, then fetch, validate, and save its metadata:
 
 ```bash
-uv run cli.py submit-registration --name "My Adapter" /path/to/adapter-repo
-uv run cli.py submit-registration --name "My Adapter" https://github.com/user/adapter-repo
+uv run cli.py register https://github.com/user/adapter-repo
 ```
 
-Process a submitted registration:
+Optional registration flags include `--license`, `--doi`, `--cff-url`, and `--db-path`.
+Update an adapter you registered:
 
 ```bash
-uv run cli.py finish-registration <registration-id>
+uv run cli.py update <adapter-id>
+uv run cli.py update <adapter-id> --force-validation
 ```
 
 Inspect registrations and events:
@@ -97,12 +98,11 @@ uv run cli.py show-registration-events <registration-id>
 uv run cli.py list-registry-entries
 ```
 
-Refresh or revalidate registrations:
+Refresh registrations:
 
 ```bash
 uv run cli.py refresh-registry
 uv run cli.py show-latest-refresh
-uv run cli.py revalidate-registration <registration-id>
 ```
 
 Discover a single adapter `croissant.jsonld` from a local path or GitHub URL and validate it:
@@ -117,12 +117,6 @@ Validate metadata directly:
 uv run cli.py validate /path/to/croissant.jsonld
 uv run cli.py validate-adapter /path/to/croissant.jsonld
 uv run cli.py validate-dataset /path/to/croissant.jsonld
-```
-
-Build a registration request without persisting it:
-
-```bash
-uv run cli.py submit /path/to/adapter-repo
 ```
 
 ### Metadata Generation Commands
@@ -175,12 +169,17 @@ All routes below are served under the `/api/v1` prefix.
 | Method | Path | Description |
 | --- | --- | --- |
 | GET | `/health` | API liveness check |
+| GET | `/auth/github/start` | Start browser GitHub sign-in |
+| GET | `/auth/github/callback` | Complete GitHub sign-in |
+| GET | `/auth/me` | Get the current sign-in state |
+| POST | `/auth/logout` | Sign out |
 | GET | `/adapters` | List public adapters derived from canonical registry entries |
 | GET | `/adapters/latest` | List latest public adapter cards |
 | GET | `/adapters/search` | Search public adapter cards |
 | GET | `/adapters/{adapter_id}` | Get one public adapter |
 | GET | `/adapters/{adapter_id}/metadata` | Get full Croissant metadata for one adapter |
 | POST | `/adapters/{adapter_id}/endorse` | Endorse one adapter as the signed-in GitHub user |
+| DELETE | `/adapters/{adapter_id}` | Delete an adapter as its submitting GitHub user |
 | POST | `/registrations` | Fetch, validate, and save an accepted first registration synchronously |
 | POST | `/registrations/stream` | Register once with live validation progress through server-sent events |
 | GET | `/schemas/{version}` | Read a deployed BioCypher adapter schema, such as `v1` |
@@ -189,13 +188,10 @@ All routes below are served under the `/api/v1` prefix.
 | GET | `/registrations` | List active registrations |
 | GET | `/registrations/{registration_id}` | Get one registration detail |
 | GET | `/registrations/{registration_id}/events` | List event history for one registration |
-| POST | `/registrations/{registration_id}/process` | Discover, validate, and persist a submitted registration |
-| POST | `/registrations/{registration_id}/revalidate` | Retry a staged source or failed published update with full validation |
 | GET | `/registry/registrations` | List registry registration rows with public status and latest event |
 | GET | `/registry/entries` | List canonical valid registry entries |
 | GET | `/registry/entries/{entry_id}` | Get one canonical valid registry entry |
 | GET | `/registry/refreshes/latest` | Get the latest persisted batch refresh summary |
-| POST | `/registry/refreshes` | Process all active registrations once |
 | POST | `/metadata/validate` | Validate inline adapter or dataset metadata without persisting it |
 | POST | `/metadata/datasets/generate` | Generate dataset Croissant metadata from an uploaded source file |
 | POST | `/metadata/adapters/generate` | Generate adapter Croissant metadata from existing/generated datasets |
@@ -206,19 +202,11 @@ Example requests:
 curl http://localhost:8000/api/v1/health
 curl http://localhost:8000/api/v1/registrations
 
-curl -X POST http://localhost:8000/api/v1/registrations \
-  -H "Content-Type: application/json" \
-  -d '{
-    "adapter_name": "my-adapter",
-    "repository_location": "/path/to/repo",
-    "license_value": "MIT",
-    "doi": "10.5281/zenodo.1234567"
-  }'
-
 curl http://localhost:8000/api/v1/registry/registrations
-curl -X POST http://localhost:8000/api/v1/registry/refreshes
 curl http://localhost:8000/api/v1/adapters
 ```
+
+Registration and update requests require an authenticated GitHub session.
 
 ### Registration and manual updates
 
@@ -229,7 +217,7 @@ curl http://localhost:8000/api/v1/adapters
 
 If the connection ends before a final registration result arrives, the outcome is **Unconfirmed**. Check the adapter list before trying again; processing may already have completed. Registration does not automatically resubmit.
 
-Batch refresh is manual through `refresh-registry` or `POST /api/v1/registry/refreshes`; scheduled refreshes are not implemented.
+Batch refresh is manual through `refresh-registry`; scheduled refreshes are not implemented.
 
 The agentic workspace routes below are served under the `/agent/api/v1`
 prefix (kept distinct from `/api/v1` — see [docs/API.md](docs/API.md) for
@@ -278,30 +266,28 @@ The frontend consumes the backend through the `/api/v1` API. Set `VITE_API_BASE_
 
 ## Database Configuration
 
-The backend uses SQLite by default.
+Select the backend explicitly. For SQLite:
 
 ```bash
+export DATABASE_BACKEND=sqlite
+export SQLITE_DATABASE_PATH=registry.sqlite3
 uv run cli.py list-registrations
 ```
 
-Set a custom SQLite database path:
+Set `SQLITE_DATABASE_PATH` to use a different file. For PostgreSQL, configure all connection fields:
 
 ```bash
-export BIOCYPHER_REGISTRY_DB_PATH=/path/to/custom.db
+export DATABASE_BACKEND=postgresql
+export POSTGRES_HOST=127.0.0.1
+export POSTGRES_PORT=5432
+export POSTGRES_USER=biocypher
+export POSTGRES_DB=biocypher_registry
+export POSTGRES_PASSWORD='<your-password>'
 uv run cli.py list-registrations
 ```
 
-Use PostgreSQL by setting `DATABASE_URL`:
-
-```bash
-export DATABASE_URL=postgresql://user:password@localhost:5432/biocypher_registry
-uv run cli.py list-registrations
-```
-
-Database selection:
-
-- `DATABASE_URL` set: PostgreSQL
-- otherwise: SQLite
+The CLI also loads settings from `.env`; start from `.env.example`. For a directly
+started API, export the settings or pass `--env-file .env` to Uvicorn.
 
 ## Docker Compose
 
@@ -344,7 +330,8 @@ biocypher-components-registry/
 GitHub Actions workflows are stored in `.github/workflows/`.
 
 - `backend.yml`: installs Python dependencies with uv and runs `uv run pytest` with coverage, uploaded to Codecov. Triggered on pull requests touching `src/`, `tests/`, `cli.py`, or dependency files.
-- `frontend.yml`: installs frontend dependencies with pnpm, then runs lint, build, and Cypress UI tests. Triggered on pull requests touching `frontend/`.
+- `frontend.yml`: installs frontend dependencies with pnpm, then runs lint and build. Triggered on pull requests touching `frontend/`.
+- `frontend-cypress.yml`: builds the frontend and runs Cypress UI tests.
 - `validate_schema.yml`: validates the sample `data/in/adapter_collectri/collectri.json` Croissant file against the schema using the `ssciwr/validate-croissant-schema` action.
 
 Run Cypress locally from `frontend/` after installing the project-specific Cypress binary:
@@ -365,11 +352,13 @@ pnpm run ui-tests
 
 | Variable | Description | Default |
 | --- | --- | --- |
-| `DATABASE_URL` | PostgreSQL connection string | unset; SQLite is used |
-| `BIOCYPHER_REGISTRY_DB_PATH` | SQLite database file path | `registry.sqlite3` |
-| `POSTGRES_DB` | PostgreSQL database name (Docker Compose only) | `biocypher_registry` |
-| `POSTGRES_USER` | PostgreSQL user (Docker Compose only) | `biocypher` |
-| `POSTGRES_PASSWORD` | PostgreSQL password (Docker Compose only) | required; no default |
+| `DATABASE_BACKEND` | Database backend: `sqlite` or `postgresql` | required; no default |
+| `SQLITE_DATABASE_PATH` | SQLite database file path | required for SQLite unless overridden by CLI `--db-path` |
+| `POSTGRES_HOST` | PostgreSQL host | required for PostgreSQL |
+| `POSTGRES_PORT` | PostgreSQL port | required for PostgreSQL |
+| `POSTGRES_DB` | PostgreSQL database name | required for PostgreSQL |
+| `POSTGRES_USER` | PostgreSQL user | required for PostgreSQL |
+| `POSTGRES_PASSWORD` | PostgreSQL password | required for PostgreSQL |
 | `GITHUB_OAUTH_CLIENT_ID` | GitHub OAuth app Client ID for browser sign-in | required for sign-in; no default |
 | `GITHUB_OAUTH_CLIENT_SECRET` | GitHub OAuth app client secret; backend only | required for sign-in; no default |
 | `AUTH_SESSION_SECRET` | Separate secret used to sign and verify OAuth state; backend only | required for sign-in; no default |
