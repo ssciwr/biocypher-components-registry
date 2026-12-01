@@ -50,6 +50,7 @@ const actionCards = [
 const popularAdapters = ['Open Targets', 'OmniPath', 'Collectri adapter']
 
 const authUserKey = 'bcr-auth-user' // does not really matter, just needs to be hardcoded between hte save/read.
+const guideSeenCookie = 'bcr-guide-seen=1'
 
 // To persist if they reopen the browser, not really needed but I found it improves developer experience too as otherwise
 // each time you edit code (e.g. a small AI agent change), the reloaded codebase means you would get logged out before
@@ -87,6 +88,13 @@ function App() {
   const [authError, setAuthError] = useState<string | null>(null)
   const [pathname, setPathname] = useState(globalThis.location.pathname)
   const [backendOnline, setBackendOnline] = useState(false)
+  const [showGuide] = useState(() => !globalThis.document.cookie.split('; ').includes(guideSeenCookie))
+
+  useEffect(() => {
+    if (!showGuide) return
+    const secure = globalThis.location.protocol === 'https:' ? '; Secure' : ''
+    globalThis.document.cookie = `${guideSeenCookie}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`
+  }, [showGuide])
 
   /*
    * AI-Generated.
@@ -197,6 +205,11 @@ function App() {
         <div className="border-b border-amber-200 bg-amber-50 px-6 py-3 text-sm text-amber-800" role="alert">
           {authError}
         </div>
+      ) : null}
+      {showGuide ? (
+        <aside aria-label="Quick guide" className="border-b border-blue-100 bg-blue-50 px-6 py-3 text-center text-sm text-slate-700">
+          Browse adapters to find reusable components. Use Create to build a metadata file or Register to submit an adapter.
+        </aside>
       ) : null}
       {page}
       <Footer />

@@ -11,6 +11,8 @@ describe('Adapter metadata generator step 1 stage', () => {
       },
     })
 
+    cy.get('aside[aria-label="Quick guide"]').should('be.visible')
+    cy.getCookie('bcr-guide-seen').should('have.property', 'value', '1')
     cy.contains('button', 'Continue').click()
     cy.contains('h2', 'Adapter details').should('be.visible')
     cy.get('input:invalid, textarea:invalid, select:invalid').should('have.length.greaterThan', 0)
@@ -25,14 +27,16 @@ describe('Adapter metadata generator step 1 stage', () => {
     cy.contains('button', 'Continue').click()
 
     cy.contains('h2', 'Basic dataset info').should('be.visible')
-    cy.window().its('localStorage').invoke('getItem', 'biocypher-adapter-metadata-draft')
-      .then((draft) => {
-        expect(JSON.parse(String(draft)).creators[0].name).to.equal('Ada Lovelace')
-      })
+    cy.window().should((window) => {
+      const draft = window.localStorage.getItem('biocypher-adapter-metadata-draft')
+      const savedDraft: unknown = JSON.parse(draft ?? '{}')
+      expect(savedDraft).to.have.nested.property('creators[0].name', 'Ada Lovelace')
+    })
 
-    cy.reload()
-    cy.contains('h2', 'Basic dataset info').should('be.visible')
-    cy.contains('button', 'Back').click()
+    cy.visit('/create')
+    cy.get('aside[aria-label="Quick guide"]').should('not.exist')
+    cy.contains('a', 'Resume session').click()
+    cy.contains('h2', 'Adapter details').should('be.visible')
     cy.contains('label', 'Adapter name').find('input').should('have.value', 'Required Test Adapter')
     cy.contains('label', 'Description').find('textarea').should('have.value', 'Creates metadata.')
     cy.contains('Ada Lovelace').should('be.visible')
