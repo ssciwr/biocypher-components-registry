@@ -204,6 +204,8 @@ function RegisterPage({ authVerified, authUser }: RegisterPageProps) { // NOSONA
 
   const doiCheckStatus = doiCheck.value === registrationDoiValue(form.doi) ? doiCheck.status : 'idle' // reactive prop
   const doiCheckDisplay = doiCheckDisplays[doiCheckStatus]
+  const hasCroissantFile = validatedRepositoryUrl === form.repositoryLocation.trim()
+  const isResumingRegistration = globalThis.localStorage.getItem(submitAfterAuthKey) === '1'
   const canSubmitDirectly = Boolean(authUser && authVerified)
   const idleSubmitButtonText = canSubmitDirectly ? 'Register adapter' : 'Sign in with GitHub'
   const submitButtonText = status === 'idle' ? idleSubmitButtonText : isRetrying ? 'Retrying...' : 'Registering...'
@@ -231,7 +233,7 @@ function RegisterPage({ authVerified, authUser }: RegisterPageProps) { // NOSONA
   }
 
   const submitAuthenticatedRegistration = useCallback(async (registrationForm: RegistrationForm, retry = false) => {
-    if (!hasCroissantFile || submissionRef.current) return
+    if (registrationForm.repositoryLocation.trim() !== validatedRepositoryUrl || submissionRef.current) return
     const controller = new AbortController()
     submissionRef.current = controller
     setError(null)
@@ -263,7 +265,7 @@ function RegisterPage({ authVerified, authUser }: RegisterPageProps) { // NOSONA
       if (submissionRef.current === controller) submissionRef.current = null
       if (!controller.signal.aborted) setStatus('idle')
     }
-  }, [hasCroissantFile, validatedRepositoryUrl])
+  }, [validatedRepositoryUrl])
 
   useEffect(() => {
     if (!hasCroissantFile) return
@@ -271,7 +273,7 @@ function RegisterPage({ authVerified, authUser }: RegisterPageProps) { // NOSONA
     if (globalThis.localStorage.getItem(submitAfterAuthKey) !== '1') return
 
     globalThis.queueMicrotask(() => {
-      if (autoSubmitAttemptedRef.current) return
+      if (autoSubmitAttemptedRef.current || globalThis.localStorage.getItem(submitAfterAuthKey) !== '1') return
 
       autoSubmitAttemptedRef.current = true
       globalThis.localStorage.removeItem(submitAfterAuthKey)
