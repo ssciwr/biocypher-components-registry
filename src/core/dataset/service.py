@@ -18,6 +18,10 @@ from src.core.dataset.backends.croissant_baker import (
 from src.core.dataset.request import GenerationRequest, GenerationResult
 from src.core.shared.errors import GeneratorError
 
+_JSONLD_TYPE_KEY = "@type"
+_CROISSANT_FILE_OBJECT_TYPE = "cr:FileObject"
+_FILE_OBJECT_TYPES = (_CROISSANT_FILE_OBJECT_TYPE, "FileObject")
+
 
 def ensure_supported_generator(generator: str) -> str:
     """Validate that the requested dataset generator is registered."""
@@ -113,42 +117,56 @@ def _result_document(result: GenerationResult) -> dict[str, Any] | None:
 # Returns the editable FileObject, creating one only if the generator omitted it.
 def _first_distribution(document: dict[str, Any], input_path: str) -> dict[str, Any]:
     distribution = document.get("distribution")
+    if isinstance(distribution, list):
+        selected = _select_distribution_item(distribution, input_path)
+        if selected is not None:
+            return selected
+        file_object: dict[str, Any] = {
+            _JSONLD_TYPE_KEY: _CROISSANT_FILE_OBJECT_TYPE,
+        }
+        distribution.insert(0, file_object)
+        return file_object
+
     if isinstance(distribution, dict):
         return distribution
 
-    if not isinstance(distribution, list):
-        distribution = []
-        document["distribution"] = distribution
-
-    items = [item for item in distribution if isinstance(item, dict)]
-    file_objects = [item for item in items if _is_file_object(item)]
-    input_name = Path(input_path).expanduser().name
-    for item in file_objects:
-        if _matches_input_name(item, input_name):
-            return item
-    if file_objects:
-        return file_objects[0]
-    if items:
-        return items[0]
-
-    file_object: dict[str, Any] = {"@type": "cr:FileObject"}
-    distribution.insert(0, file_object)
+    file_object = {_JSONLD_TYPE_KEY: _CROISSANT_FILE_OBJECT_TYPE}
+    document["distribution"] = [file_object]
     return file_object
 
 
-# AI-Generated.
-# Accepts both a single JSON-LD type and a list of types.
+def _select_distribution_item(
+    distribution: list[Any],
+    input_path: str,
+) -> dict[str, Any] | None:
+    """Choose the best existing distribution item for the input file."""
+    input_name = Path(input_path).expanduser().name
+    fallback = None
+    file_object = None
+    for item in distribution:
+        if not isinstance(item, dict):
+            continue
+        if fallback is None:
+            fallback = item
+        if not _is_file_object(item):
+            continue
+        if _matches_input_file(item, input_name):
+            return item
+        if file_object is None:
+            file_object = item
+    if file_object is not None:
+        return file_object
+    return fallback
+
+
 def _is_file_object(item: dict[str, Any]) -> bool:
-    file_object_types = ("cr:FileObject", "FileObject")
-    item_type = item.get("@type")
+    item_type = item.get(_JSONLD_TYPE_KEY)
     if isinstance(item_type, list):
-        return any(value in file_object_types for value in item_type)
-    return item_type in file_object_types
+        return any(value in _FILE_OBJECT_TYPES for value in item_type)
+    return item_type in _FILE_OBJECT_TYPES
 
 
-# AI-Generated.
-# Matches a FileObject to the input file by name or by contentUrl basename.
-def _matches_input_name(item: dict[str, Any], input_name: str) -> bool:
+def _matches_input_file(item: dict[str, Any], input_name: str) -> bool:
     if item.get("name") == input_name:
         return True
     content_url = str(item.get("contentUrl") or "")
