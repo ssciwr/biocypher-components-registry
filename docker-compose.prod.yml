@@ -1,6 +1,6 @@
 services:
   frontend:
-    image: ghcr.io/ssciwr/biocypher-components-registry/frontend:sha-dd52d6c2325837701e9d724b4ab0fcfeffb55641
+    image: ghcr.io/ssciwr/biocypher-components-registry/frontend:sha-974834ddd6e386dac6f600da0f021a50f0b294c6
     user: root
     environment:
       BACKEND_INTERNAL_URL: ${BACKEND_INTERNAL_URL:-http://backend:8000}
@@ -46,12 +46,13 @@ services:
       - biocypher-network
 
   backend:
-    image: ghcr.io/ssciwr/biocypher-components-registry/backend:sha-dd52d6c2325837701e9d724b4ab0fcfeffb55641
+    image: ghcr.io/ssciwr/biocypher-components-registry/backend:sha-974834ddd6e386dac6f600da0f021a50f0b294c6
     # Reaps processes orphaned by killed run_command process groups.
     init: true
     env_file: .env
     environment:
-      BIOCYPHER_REGISTRY_DB_PATH: /app/data/registry.sqlite3
+      DATABASE_BACKEND: sqlite
+      SQLITE_DATABASE_PATH: /app/data/registry.sqlite3
       AGENT_WORKSPACES_ROOT: /app/data/workspaces
       FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-https://registry.biocypher.org}
       VITE_API_BASE_URL: ${VITE_API_BASE_URL:-https://registry.biocypher.org}
