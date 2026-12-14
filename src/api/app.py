@@ -43,6 +43,7 @@ def create_app(workspace_manager: SessionManager | None = None) -> FastAPI:
         )
         await asyncio.to_thread(initialize)
         app.state.workspace_manager = workspace_manager or SessionManager()
+        await app.state.workspace_manager.startup()
         idle_reaper = asyncio.create_task(app.state.workspace_manager.run_idle_reaper())
         try:
             yield
