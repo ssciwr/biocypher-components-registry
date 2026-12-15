@@ -9,7 +9,7 @@ import {
   downloadWorkspaceFiles as downloadWorkspaceArchive,
   listWorkspaceFiles,
   readWorkspaceFile,
-} from './workspaceManageSSEProtocol'
+} from './workspaceHttpRequests'
 
 type RunPending = (
   pendingAction: PendingAction,

@@ -7,14 +7,14 @@ import type {
 } from './types'
 import {
   attachWorkspaceKey,
-  consumeWorkspaceEvents,
   createWorkspaceSession,
   endWorkspaceSession,
   getWorkspaceSessionState,
   interruptWorkspaceTurn,
   sendWorkspaceMessage,
   workspaceErrorMessage,
-} from './workspaceManageSSEProtocol'
+} from './workspaceHttpRequests'
+import { consumeWorkspaceEvents } from './workspaceManageSSEProtocol'
 import { useWorkspaceFiles } from './useWorkspaceFiles'
 
 type UseWorkspaceSessionOptions = Readonly<{
