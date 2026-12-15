@@ -1,0 +1,578 @@
+purpose: Form-entry inventory for the three checked-in CSV files read by the scConnect MetaLinks adapter. Update
+  this document as provenance is verified; do not treat unverified candidates as established facts.
+last_reviewed: '2026-12-14'
+field_inventory_conventions:
+  description: Suggested text for the form’s field description; preserve the exact CSV column name.
+  example: One complete value observed in the CSV; null means that every cell in that column is blank.
+  non_empty_rows: Number of parsed CSV records with a nonblank value in this column.
+  record_count: Parsed data records, excluding the header; this may differ from physical line count.
+adapter_info:
+  name: scConnect BioCypher adapter
+  source_repository: https://github.com/biocypher/metalinks
+  source_code: https://github.com/biocypher/metalinks/blob/d8ec00164264348e89d9b249d03378cd625a5875/metalinks/adapters/scconnect_adapter.py
+  software_license: GPL-3.0
+  adapter_creator: Elias Farr
+  input_files:
+    - data/scConnect/ligands.csv
+    - data/scConnect/interactions.csv
+    - data/mapping_tables/hmdb_mapping.csv
+  note: The adapter source contains placeholder data-source and license attributes; use the verified dataset records
+    below instead.
+datasets_info:
+  - id: ligands
+    review_status: Form values prepared; historical GtoPdb terms require review.
+    basic_dataset_info:
+      source_dataset_file_or_folder: data/scConnect/ligands.csv
+      dataset_name: scConnect ligands
+      description: |-
+        This dataset is an exact copy of scConnect’s cleaned IUPHAR/BPS Guide to PHARMACOLOGY (GtoPdb) 2020-5 ligand table. It describes ligand names, classes, identifiers, chemical structures and status flags. scConnect’s cleaning removes HTML markup from the upstream table. Version 2020-5-metalinks-d8ec00164264 combines the source release and MetaLinks commit prefix. The copy was first committed on 2024-03-31; no formal dataset publication date was found.
+
+        Licensing:
+        - GtoPdb database: ODbL 1.0; contents: CC BY-SA 4.0 (current terms).
+        - Applicability to the 2020-5 release requires verification.
+        - scConnect MIT and MetaLinks GPL-3.0 apply to software, not these data.
+      license_form_option: In repository as file/Custom
+      source_relationship: Unmodified copy
+      parent_dataset_url: https://raw.githubusercontent.com/JonETJakobsson/scConnect/546053d7a8a18762b90f4a5e4ca2a76be7a2b459/scConnect/data/GTP_tables_clean/2020-5/ligands.csv
+      changes_from_parent: null
+      dataset_landing_page: https://github.com/JonETJakobsson/scConnect
+      dataset_version: 2020-5-metalinks-d8ec00164264
+      date_published: '2024-03-31'
+      date_published_basis: First MetaLinks repository commit containing this file; not a verified formal dataset
+        release date.
+      citation: 'Jakobsson JET, Spjuth O, Lagerström MC. scConnect: a method for exploratory analysis of cell–cell
+        communication based on single-cell RNA-sequencing data. Bioinformatics. 2021. https://doi.org/10.1093/bioinformatics/btab245'
+    dataset_creators:
+      - name: Jon E. T. Jakobsson
+        creator_type: Person
+        role: Creator
+        affiliations:
+          - Department of Neuroscience, Uppsala University
+        orcid: https://orcid.org/0000-0003-3845-5417
+        email: null
+        url: https://github.com/JonETJakobsson
+        attribution_note: Credited for scConnect source-table content, not for changes to the MetaLinks copy.
+      - name: Elias Farr
+        creator_type: Person
+        role: Publisher
+        affiliations:
+          - Heidelberg University Hospital
+        orcid: https://orcid.org/0000-0002-4441-6513
+        email: null
+        url: https://github.com/EliasFarr
+        attribution_note: Authored the first repository commit containing this copy; transformation authorship is
+          unverified.
+    distribution_metadata:
+      filename: ligands.csv
+      encoding_format: text/csv
+      content_url: https://raw.githubusercontent.com/biocypher/metalinks/d8ec00164264348e89d9b249d03378cd625a5875/data/scConnect/ligands.csv
+      sha256: ab3eb6902d78a9af1b513ba6b52242119c455614c138bfc9202ddf6d24089adc
+      record_count: 10659
+      field_count: 19
+      fields:
+        - name: Ligand id
+          description: Guide to PHARMACOLOGY identifier for the ligand; keep it as an identifier, not a measured
+            quantity.
+          example: '6069'
+          non_empty_rows: 10659
+        - name: Name
+          description: Preferred ligand name in the source table.
+          example: 10,10-difluoro TXA2
+          non_empty_rows: 10659
+        - name: Species
+          description: Species associated with the ligand when specified.
+          example: Human
+          non_empty_rows: 828
+        - name: Type
+          description: Source classification of the ligand, such as Synthetic organic or Metabolite.
+          example: Synthetic organic
+          non_empty_rows: 10659
+        - name: Approved
+          description: Source flag indicating approval; values are yes or blank in this copy. Blank is not proven
+            false.
+          example: 'yes'
+          non_empty_rows: 1614
+        - name: Withdrawn
+          description: Source flag indicating withdrawal; values are yes or blank. Blank is not proven false.
+          example: 'yes'
+          non_empty_rows: 86
+        - name: Labelled
+          description: Source flag for a labelled ligand; values are yes or blank. Blank is not proven false.
+          example: 'yes'
+          non_empty_rows: 618
+        - name: Radioactive
+          description: Source flag for radioactivity; values are yes or blank. Blank is not proven false.
+          example: 'yes'
+          non_empty_rows: 591
+        - name: PubChem SID
+          description: PubChem Substance ID field; all rows are blank in this copy.
+          example: null
+          non_empty_rows: 0
+        - name: PubChem CID
+          description: PubChem Compound ID field; preserve as text because one observed value is not numeric.
+          example: '73755171'
+          non_empty_rows: 8196
+        - name: UniProt id
+          description: UniProt accession or pipe-separated accessions associated with a peptide or protein ligand.
+          example: P41273
+          non_empty_rows: 879
+        - name: IUPAC name
+          description: Systematic chemical name when available.
+          example: 1,1,1-trichloroethane
+          non_empty_rows: 7782
+        - name: INN
+          description: International Nonproprietary Name when available.
+          example: cortodoxone
+          non_empty_rows: 2697
+        - name: Synonyms
+          description: Alternative ligand names; some rows contain pipe-separated values.
+          example: '10-OBn-7α-F-GB|compound 17 [PMID: 12570381]'
+          non_empty_rows: 7687
+        - name: SMILES
+          description: SMILES representation of the molecular structure.
+          example: CCCCC[C@@H](/C=C/[C@H]1C[C@@H]2O[C@H]([C@@H]1C/C=C\CCCC(=O)O)C2(F)F)O
+          non_empty_rows: 8412
+        - name: InChIKey
+          description: Hashed International Chemical Identifier for the structure.
+          example: CIYZUODQUHAGKZ-SCVXEUJASA-N
+          non_empty_rows: 8412
+        - name: InChI
+          description: International Chemical Identifier for the structure.
+          example: InChI=1S/C2H3Cl3/c1-2(3,4)5/h1H3
+          non_empty_rows: 8405
+        - name: GtoImmuPdb
+          description: Flag for a ligand tagged in the Guide to IMMUNOPHARMACOLOGY; yes or blank.
+          example: 'yes'
+          non_empty_rows: 1320
+        - name: GtoMPdb
+          description: Flag for a ligand tagged in the Guide to Malaria Pharmacology; yes or blank.
+          example: 'yes'
+          non_empty_rows: 100
+      data_quality_notes:
+        - PubChem SID is blank in every row.
+        - PubChem CID includes one nonnumeric value (1112968-42-9); treat identifiers as text rather than coercing
+          this column to a number.
+        - The yes/blank status fields do not establish that blank means false.
+    provenance_evidence:
+      - https://github.com/JonETJakobsson/scConnect
+      - https://github.com/JonETJakobsson/scConnect/blob/546053d7a8a18762b90f4a5e4ca2a76be7a2b459/scConnect/data/GTP_tables_clean/2020-5/ligands.csv
+      - https://github.com/biocypher/metalinks/blob/d8ec00164264348e89d9b249d03378cd625a5875/data/scConnect/ligands.csv
+      - https://www.guidetopharmacology.org/about.jsp
+    open_questions:
+      - Confirm the terms that applied to the 2020-5 GtoPdb release and scConnect redistribution.
+  - id: interactions
+    review_status: Form values prepared; transformation procedure and historical terms require review.
+    basic_dataset_info:
+      source_dataset_file_or_folder: data/scConnect/interactions.csv
+      dataset_name: scConnect interactions (MetaLinks modified copy)
+      description: |-
+        This dataset contains ligand–target interactions from scConnect’s cleaned IUPHAR/BPS Guide to PHARMACOLOGY (GtoPdb) 2020-5 table, including identifiers, actions, affinity data and references. In this copy, 21 two-accession rows correspond to 42 single-accession rows; the other 20,247 rows match. The transformation method is undocumented.
+
+        Version 2020-5-metalinks-d8ec00164264 combines the source release and MetaLinks commit prefix. The copy was first committed on 2024-03-31; no formal dataset publication date was found.
+
+        Licensing:
+        - GtoPdb database: ODbL 1.0; contents: CC BY-SA 4.0 (current terms).
+        - Applicability to the 2020-5 release requires verification.
+        - scConnect MIT and MetaLinks GPL-3.0 apply to software, not these data.
+      license_form_option: In repository as file/Custom
+      source_relationship: Modified derivative
+      parent_dataset_url: https://raw.githubusercontent.com/JonETJakobsson/scConnect/546053d7a8a18762b90f4a5e4ca2a76be7a2b459/scConnect/data/GTP_tables_clean/2020-5/interactions.csv
+      changes_from_parent: File comparison shows that 21 scConnect rows containing two UniProt accessions correspond
+        to 42 rows in this copy, each containing one accession. The remaining 20,247 rows match. The procedure and
+        reason for this change are not documented in the repository.
+      dataset_landing_page: https://github.com/JonETJakobsson/scConnect
+      dataset_version: 2020-5-metalinks-d8ec00164264
+      date_published: '2024-03-31'
+      date_published_basis: First MetaLinks repository commit containing this file; not a verified formal dataset
+        release date.
+      citation: 'Jakobsson JET, Spjuth O, Lagerström MC. scConnect: a method for exploratory analysis of cell–cell
+        communication based on single-cell RNA-sequencing data. Bioinformatics. 2021. https://doi.org/10.1093/bioinformatics/btab245'
+    dataset_creators:
+      - name: Jon E. T. Jakobsson
+        creator_type: Person
+        role: Creator
+        affiliations:
+          - Department of Neuroscience, Uppsala University
+        orcid: https://orcid.org/0000-0003-3845-5417
+        email: null
+        url: https://github.com/JonETJakobsson
+        attribution_note: Credited for scConnect source-table content, not for changes to the MetaLinks copy.
+      - name: Elias Farr
+        creator_type: Person
+        role: Publisher
+        affiliations:
+          - Heidelberg University Hospital
+        orcid: https://orcid.org/0000-0002-4441-6513
+        email: null
+        url: https://github.com/EliasFarr
+        attribution_note: Authored the first repository commit containing this copy; transformation authorship is
+          unverified.
+    distribution_metadata:
+      filename: interactions.csv
+      encoding_format: text/csv
+      content_url: https://raw.githubusercontent.com/biocypher/metalinks/d8ec00164264348e89d9b249d03378cd625a5875/data/scConnect/interactions.csv
+      sha256: fc75829014fc90b398c13cbf536723f029cc67b80ddefdf857901f7d0f6b6195
+      record_count: 20289
+      field_count: 39
+      fields:
+        - name: interaction_id
+          description: Identifier of the interaction row in this CSV.
+          example: '0'
+          non_empty_rows: 20289
+        - name: target
+          description: Name of the pharmacological target.
+          example: 12S-LOX
+          non_empty_rows: 19866
+        - name: target_id
+          description: Target identifier field; all rows are blank in this copy.
+          example: null
+          non_empty_rows: 0
+        - name: target_gene_symbol
+          description: Gene symbol associated with the target.
+          example: ALOX12
+          non_empty_rows: 19339
+        - name: target_uniprot
+          description: UniProt accession or accessions associated with the target.
+          example: P18054
+          non_empty_rows: 19305
+        - name: target_ensembl_gene_id
+          description: Ensembl gene identifier associated with the target.
+          example: ENSG00000108839
+          non_empty_rows: 19290
+        - name: target_ligand
+          description: Ligand named in the target annotation, when supplied.
+          example: 4-hydroxynonenal
+          non_empty_rows: 194
+        - name: target_ligand_id
+          description: Identifier for the target-associated ligand; all rows are blank.
+          example: null
+          non_empty_rows: 0
+        - name: target_ligand_gene_symbol
+          description: Gene symbol for the target-associated ligand, when supplied.
+          example: ALOX5AP
+          non_empty_rows: 169
+        - name: target_ligand_ensembl_gene_id
+          description: Ensembl gene identifier for the target-associated ligand, when supplied.
+          example: ENSG00000185899
+          non_empty_rows: 6
+        - name: target_ligand_uniprot
+          description: UniProt accession for the target-associated ligand, when supplied.
+          example: P20292
+          non_empty_rows: 153
+        - name: target_ligand_pubchem_sid
+          description: PubChem Substance ID for the target-associated ligand; all rows are blank.
+          example: null
+          non_empty_rows: 0
+        - name: target_species
+          description: Species associated with the target.
+          example: Human
+          non_empty_rows: 20289
+        - name: ligand
+          description: Name of the interacting ligand.
+          example: ML355
+          non_empty_rows: 20289
+        - name: ligand_id
+          description: Ligand identifier field; all rows are blank in this copy.
+          example: null
+          non_empty_rows: 0
+        - name: ligand_gene_symbol
+          description: Gene symbol associated with the ligand, when supplied.
+          example: TNFSF9
+          non_empty_rows: 1119
+        - name: ligand_species
+          description: Species associated with the ligand, when supplied.
+          example: Human
+          non_empty_rows: 1122
+        - name: ligand_pubchem_sid
+          description: PubChem Substance ID for the ligand; all rows are blank.
+          example: null
+          non_empty_rows: 0
+        - name: approved_drug
+          description: Source flag for approved-drug status; t/f values occur, and some rows are blank.
+          example: f
+          non_empty_rows: 20178
+        - name: type
+          description: Pharmacological interaction type, such as Inhibitor or Agonist.
+          example: Inhibitor
+          non_empty_rows: 20289
+        - name: action
+          description: Reported action of the ligand on the target, such as Inhibition.
+          example: Inhibition
+          non_empty_rows: 20289
+        - name: action_comment
+          description: Free-text qualification or explanation of the reported action.
+          example: Decrease in agonist apparent affinity.
+          non_empty_rows: 1091
+        - name: selectivity
+          description: Reported selectivity classification.
+          example: Selective
+          non_empty_rows: 15967
+        - name: endogenous
+          description: Source flag indicating whether the ligand is endogenous; t/f values occur.
+          example: f
+          non_empty_rows: 20289
+        - name: primary_target
+          description: Source flag indicating whether this is a primary target; t/f or blank.
+          example: t
+          non_empty_rows: 12310
+        - name: concentration_range
+          description: Reported concentration range; preserve the original text and units context.
+          example: 1-300
+          non_empty_rows: 244
+        - name: affinity_units
+          description: Unit or logarithmic measure used for the normalized affinity fields.
+          example: pIC50
+          non_empty_rows: 20289
+        - name: affinity_high
+          description: High normalized affinity value; all rows are blank in this copy.
+          example: null
+          non_empty_rows: 0
+        - name: affinity_median
+          description: Median normalized affinity value; all rows are blank in this copy.
+          example: null
+          non_empty_rows: 0
+        - name: affinity_low
+          description: Low normalized affinity value; all rows are blank in this copy.
+          example: null
+          non_empty_rows: 0
+        - name: original_affinity_units
+          description: Units or measure as reported for the original affinity observation.
+          example: IC50
+          non_empty_rows: 15717
+        - name: original_affinity_low_nm
+          description: Original low affinity in nanomolar units; all rows are blank.
+          example: null
+          non_empty_rows: 0
+        - name: original_affinity_median_nm
+          description: Original median affinity in nanomolar units; all rows are blank.
+          example: null
+          non_empty_rows: 0
+        - name: original_affinity_high_nm
+          description: Original high affinity in nanomolar units; all rows are blank.
+          example: null
+          non_empty_rows: 0
+        - name: original_affinity_relation
+          description: Comparison operator attached to the original affinity observation, such as =.
+          example: '='
+          non_empty_rows: 15585
+        - name: assay_description
+          description: Free-text description of the assay or measurement method.
+          example: Determined by surface plasmon resonance (SPR)
+          non_empty_rows: 3383
+        - name: receptor_site
+          description: Reported receptor or binding site when supplied.
+          example: GABA site
+          non_empty_rows: 327
+        - name: ligand_context
+          description: Context supplied for the ligand, when available.
+          example: Extracellular
+          non_empty_rows: 100
+        - name: pubmed_id
+          description: PubMed identifier or identifiers supporting the interaction; some rows use pipe separators.
+          example: '24393039'
+          non_empty_rows: 17751
+      data_quality_notes:
+        - Several declared columns are entirely blank in this copy; retain them in the field inventory.
+        - Rows may contain pipe-separated PubMed IDs or UniProt accessions.
+    provenance_evidence:
+      - https://github.com/JonETJakobsson/scConnect
+      - https://github.com/JonETJakobsson/scConnect/blob/546053d7a8a18762b90f4a5e4ca2a76be7a2b459/scConnect/data/GTP_tables_clean/2020-5/interactions.csv
+      - https://github.com/biocypher/metalinks/blob/d8ec00164264348e89d9b249d03378cd625a5875/data/scConnect/interactions.csv
+      - https://www.guidetopharmacology.org/about.jsp
+    open_questions:
+      - Locate or reconstruct the documented procedure for the 21-row split; the adapter’s later split/explode step
+        does not explain the checked-in CSV.
+      - Confirm the terms that applied to the 2020-5 GtoPdb release and scConnect redistribution.
+      - Confirm who made the CSV transformation; repository commit authorship alone does not establish this.
+  - id: hmdb_mapping
+    review_status: All rows and identifier values match an HMDB 5.0 All Metabolites XML archive; historical extraction script remains unverified.
+    basic_dataset_info:
+      source_dataset_file_or_folder: data/mapping_tables/hmdb_mapping.csv
+      dataset_name: HMDB mapping (MetaLinks local table)
+      description: |-
+        This CSV maps HMDB metabolite IDs to PubChem Compound, KEGG and ChEBI IDs. It comes from HMDB 5.0 All Metabolites XML. We compared all 217,920 rows with the downloaded XML: every ID matches, and the row order is unchanged. The CSV adds CHEBI: to ChEBI IDs. It keeps spaces found in 35 KEGG IDs in the XML. MetaLinks first added the CSV on 2023-03-22. Version 5.0-metalinks-37a0d2ddc585 is a tracking label combining HMDB 5.0 and that MetaLinks commit. The original export script is unknown.
+
+        Licensing:
+        - HMDB data and metadata: CC BY-NC 4.0.
+        - Commercial reuse requires HMDB permission and acknowledgment.
+        - MetaLinks GPL-3.0 covers code, not HMDB data.
+      license_form_option: Creative Commons Attribution-NonCommercial 4.0
+      source_relationship: Modified derivative
+      parent_dataset_url: https://hmdb.ca/system/downloads/current/hmdb_metabolites.zip
+      parent_dataset_url_note: The current download URL is mutable. See source_reconstruction.full_comparison for
+        the SHA-256 checksum of the exact archive compared with this CSV.
+      changes_from_parent: >-
+        Extracted the HMDB accession, PubChem Compound ID, KEGG ID and ChEBI ID into four CSV
+        columns; renamed the PubChem column to pubchem_id and prefixed nonblank ChEBI IDs with CHEBI:. All 217,920
+        rows remain in XML order. No other identifier-value changes were found. Compared HMDB ZIP SHA-256:
+        260ffcfa1e284de1390866aaaf5694b13a6dd68f7b77a6587669c6fffb59340b.
+      dataset_landing_page: https://hmdb.ca/downloads
+      source_information_page: https://hmdb.ca/about
+      parent_dataset_release_date: '2021-11-17'
+      parent_dataset_release_date_basis: HMDB downloads page lists this release date for All Metabolites XML.
+      dataset_version: 5.0-metalinks-37a0d2ddc585
+      dataset_version_basis: Constructed from the XML's version 5.0 and the first MetaLinks commit containing the
+        CSV; not a formal version assigned by HMDB or MetaLinks.
+      date_published: '2023-03-22'
+      date_published_basis: First MetaLinks repository commit containing this mapping file; not a verified formal
+        dataset release date.
+      citation: 'Wishart DS, Guo AC, Oler E, et al. HMDB 5.0: the Human Metabolome Database for 2022. Nucleic Acids
+        Res. 2022;50(D1):D622–D631. https://doi.org/10.1093/nar/gkab1062'
+    dataset_creators:
+      - name: Human Metabolome Database (HMDB)
+        creator_type: Organization
+        role: Creator
+        affiliations: []
+        orcid: null
+        email: null
+        url: https://hmdb.ca
+        attribution_note: Creator and curator of the upstream HMDB identifier content; the author of the MetaLinks
+          four-column export is not identified.
+      - name: Elias Farr
+        creator_type: Person
+        role: Publisher
+        affiliations:
+          - Heidelberg University Hospital
+        orcid: https://orcid.org/0000-0002-4441-6513
+        email: null
+        url: https://github.com/EliasFarr
+        attribution_note: Authored the first repository commit containing this copy; transformation authorship is
+          unverified.
+    creator_gap: HMDB can be credited for the source identifier content. The repository does not identify who
+      performed the four-column extraction. Elias Farr committed the file; commit authorship alone does not establish
+      transformation authorship.
+    source_reconstruction:
+      status: Full content match to HMDB 5.0 All Metabolites XML; historical extraction procedure unverified.
+      full_comparison:
+        compared_on: '2026-12-15'
+        reference_download_page: https://hmdb.ca/downloads
+        reference_archive_url: https://hmdb.ca/system/downloads/current/hmdb_metabolites.zip
+        local_archive: /home/edwin/SSC-Projects/a_DATASETS/Metalinks/scConnect/original_data/hmdb_metabolites.zip
+        archive_sha256: 260ffcfa1e284de1390866aaaf5694b13a6dd68f7b77a6587669c6fffb59340b
+        xml_member: hmdb_metabolites.xml
+        xml_member_bytes: 6486862079
+        xml_member_crc32: f918dca4
+        xml_reported_version: '5.0'
+        xml_records: 217920
+        csv_records: 217920
+        matching_accessions: 217920
+        same_record_order: true
+        matching_pubchem_ids: 217920
+        matching_kegg_ids: 217920
+        matching_chebi_ids_after_prefix: 217920
+        missing_accessions_either_direction: 0
+        method: >-
+          Compared the XML's direct accession, pubchem_compound_id, kegg_id and chebi_id element text with
+          each CSV row by accession, preserving whitespace. Nonblank XML ChEBI IDs were prefixed with CHEBI: to
+          match the CSV format. ZIP member CRC was checked while streaming the complete XML.
+        limitation: The exact archive bytes and extraction script used when the CSV was first committed in 2023
+          are not recorded; this establishes a full content match to the downloaded archive.
+      sample_comparison:
+        compared_on: '2026-12-14'
+        reference_url: https://rescued.omnipathdb.org/hmdb_metabolites.zip
+        method: >-
+          Compared the first 123 complete metabolite elements recovered from a partial download of the ZIP
+          against the checked-in CSV by primary HMDB accession. XML chebi_id was prefixed with CHEBI: to match
+          the CSV convention. The archive's XML elements report version 5.0.
+        records_compared: 123
+        matching_accessions: 123
+        matching_pubchem_ids: 123
+        matching_kegg_ids: 123
+        matching_chebi_ids: 123
+        scope_limit: Preliminary check of a partial mirror download; superseded by full_comparison on 2026-12-15.
+          The mirror was updated after the CSV was committed and cannot identify the exact 2023 archive bytes.
+      observations:
+        - Git first records this CSV as a newly added file in commit 37a0d2ddc585 on 2023-03-22, titled "moving some
+          mapping files and recon alternative". The same commit changed ReconAdapter's mapping input from the
+          untracked local /home/efarr/Documents/metalinks/Data/Intermediate/Mapping/hmdb_metabolites.csv to
+          data/mapping_tables/hmdb_mapping.csv.
+        - Before that commit, ReconAdapter expected a protein_accession column in the local intermediate. The
+          checked-in mapping has only pubchem_id, accession, kegg_id and chebi_id; a selection or re-export may have
+          occurred, but the operation and original file are not preserved in Git.
+        - HMDB release notes report 217,920 metabolite entries for release 5.0, matching this CSV's unique accession
+          count. Matching counts do not prove an exact source snapshot.
+        - The first 123 complete records recovered from a mirrored HMDB 5.0 metabolite XML archive match the CSV
+          accession, PubChem, KEGG and ChEBI identifiers exactly, after adding the CSV's CHEBI prefix. The archive
+          transfer stalled before the complete file could be compared.
+        - A subsequently downloaded full HMDB 5.0 archive contains exactly 217,920 metabolite records. Every
+          accession, PubChem ID and KEGG ID matches the CSV in the same order, including whitespace in 35 KEGG
+          values; every ChEBI ID matches after adding the CSV's CHEBI prefix.
+        - Pypath v0.14.40 was released on 2023-03-20, before the CSV was first committed on 2023-03-22. Its hmdb_table
+          function could select accession, pubchem_compound_id, kegg_id and chebi_id from HMDB metabolite XML.
+        - MetaLinks specified pypath-omnipath ^0.14.33 when the CSV was committed. No lockfile was present in that
+          commit, so the exact installed pypath version cannot be recovered from it.
+        - Pypath downloads the HMDB archive through a current/hmdb_metabolites.zip URL. The URL does not pin the
+          bytes or release date of the archive used in 2023.
+        - MetaLinks' initial_parser/metabolites.py reads a local HMDB XML test file and writes an eight-column test
+          CSV at another path. It strips text whitespace and does not add the CHEBI prefix; therefore it cannot
+          directly produce this four-column file, which preserves whitespace in 35 KEGG values.
+        - The 2023-03-22 commit that added hmdb_mapping.csv also added commented ReconAdapter code calling
+          pypath.inputs.hmdb.hmdb_table with pubchem_compound_id, accession, kegg_id and chebi_id in exactly the
+          CSV's column order, followed by a CHEBI prefix step. This is a strong clue about the intended extraction
+          route, but the commented code does not rename the PubChem column or write the CSV.
+        - The graph-building script downloads three other cached inputs from Zenodo, not hmdb_mapping.csv. A search
+          of the repository files and Git history found no writer for hmdb_mapping.csv.
+        - ReconAdapter's active preprocessing adds the CHEBI prefix to chebi_id after reading this already-prefixed CSV,
+          producing double-prefixed values in that intermediate table. Whether they survive later processing has
+          not been checked; this is a consumer-side issue, not evidence that the source CSV was generated there.
+        - At the mapping CSV's first commit, HMDBAdapter.get_nodes used hmdb.hmdb_table with head=100, excluded
+          blank PubChem IDs and yielded BioCypher nodes. It could not directly produce this 217,920-row CSV, which
+          contains 113,690 rows with blank pubchem_id values.
+        - The current HMDBAdapter still filters blank PubChem IDs and yields graph nodes; it neither reads nor writes
+          data/mapping_tables/hmdb_mapping.csv. The pipeline passes those nodes to BioCypher, not to this source file.
+      missing_evidence:
+        - The earlier local hmdb_metabolites.csv intermediate or its checksum.
+        - Checksum or archived URL of the exact XML archive used in 2023; the archive compared here is pinned by
+          its SHA-256 checksum, but the 2023 archive bytes are not documented.
+        - Script, notebook or command that created this four-column CSV.
+        - Confirmation of the pypath version or parser used for this file.
+    distribution_metadata:
+      filename: hmdb_mapping.csv
+      encoding_format: text/csv
+      content_url: https://raw.githubusercontent.com/biocypher/metalinks/37a0d2ddc585d01357b41f56b6a58558f7b2dff8/data/mapping_tables/hmdb_mapping.csv
+      sha256: c16756234fcbc24a8effe20296142502634839e1fa94208caeb791fd86ae0e83
+      record_count: 217920
+      field_count: 4
+      fields:
+        - name: pubchem_id
+          description: PubChem Compound ID cross-reference for an HMDB accession; blank in some rows.
+          example: '92105'
+          non_empty_rows: 104230
+        - name: accession
+          description: HMDB metabolite accession; unique across this CSV.
+          example: HMDB0000001
+          non_empty_rows: 217920
+        - name: kegg_id
+          description: KEGG Compound ID cross-reference when available.
+          example: C01152
+          non_empty_rows: 6814
+        - name: chebi_id
+          description: ChEBI identifier cross-reference when available.
+          example: CHEBI:50599
+          non_empty_rows: 13701
+      data_quality_notes:
+        - HMDB accession is unique in all 217,920 rows.
+        - 525 PubChem IDs map to more than one HMDB accession; the adapter constructs a dictionary and keeps the
+          last row for duplicate IDs.
+        - PubChem, KEGG and ChEBI cross-references are blank for many rows.
+        - 35 KEGG values contain leading or trailing whitespace that is also present in the HMDB XML; consumers
+          matching KEGG IDs should trim it deliberately and record that normalization.
+    provenance_evidence:
+      - https://github.com/biocypher/metalinks/blob/37a0d2ddc585d01357b41f56b6a58558f7b2dff8/data/mapping_tables/hmdb_mapping.csv
+      - https://hmdb.ca/about
+      - https://hmdb.ca/downloads
+      - https://hmdb.ca/citing
+      - https://www.hmdb.ca/release-notes
+      - https://rescued.omnipathdb.org/hmdb_metabolites.zip
+      - https://pypath.omnipathdb.org/notebooks/manual.html
+      - https://github.com/saezlab/pypath/blob/e7aac7fe750818c01c950e47b31726f1eefb248e/pypath/inputs/hmdb.py
+      - https://github.com/saezlab/pypath/blob/e7aac7fe750818c01c950e47b31726f1eefb248e/pypath/resources/urls.py
+    open_questions:
+      - Identify the exact historical archive bytes used in 2023; the full content of the downloaded HMDB 5.0
+        archive matches, but the original extraction receipt is absent.
+      - Recover or document the earlier local hmdb_metabolites.csv that ReconAdapter used before the file was added
+        to Git; its exact transformation into hmdb_mapping.csv is not recorded.
+      - Find the export step that selected and renamed the four columns. Historical commented pypath code requests
+        those fields, but does not write the CSV; the committed XML test parser cannot directly produce the file.
+      - Confirm who performed the four-column extraction before assigning a dataset Creator role in the form.
+      - Resolve duplicate PubChem-to-HMDB mappings or document deterministic selection for adapter reproducibility.
