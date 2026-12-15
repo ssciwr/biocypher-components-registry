@@ -12,9 +12,10 @@ import {
   DatasetDetailsStep,
 } from './createMetadata/MetadataGeneratorSteps'
 import { datasetMetadataSectionId } from './createMetadata/MetadataGeneratorFields'
-import { emptyCreator, emptyDataset, emptyForm } from './createMetadata/options'
+import { emptyCreator, emptyDataset, emptyDatasetCreator, emptyForm } from './createMetadata/options'
 import type {
   CreatorDraft,
+  DatasetCreator,
   DatasetDraft,
   DatasetDatasetManualField,
   DatasetMode,
@@ -30,6 +31,7 @@ import { prepareDatasetDrafts } from './createMetadata/datasetPreparation'
 import { includedSourceEntries } from './createMetadata/datasetSourceSelection'
 import {
   creatorToApiValue,
+  datasetAttributionError,
   datasetUIStateDraftFromCroissantFile,
   datasetDraftToDocument,
   downloadMetadata,
@@ -114,12 +116,16 @@ function restoreStoredDataset(dataset: Partial<DatasetDraft>): DatasetDraft {
   return {
     ...emptyDataset,
     ...dataset,
-    creators: Array.isArray(dataset.creators) ? dataset.creators : [], // is Array usei s for safety overwriting to avoid errors where e.g. we could use an array function on a non-array variable
+    creators: Array.isArray(dataset.creators)
+      ? dataset.creators.map((creator) => ({ ...creator, role: creator.role === 'publisher' ? 'publisher' as const : 'creator' as const }))
+      : [],
     distributions: Array.isArray(dataset.distributions) ? dataset.distributions : [],
     fields: Array.isArray(dataset.fields) ? dataset.fields : [],
     manualFields: Array.isArray(dataset.manualFields) ? dataset.manualFields : [],
     recordSets: Array.isArray(dataset.recordSets) ? dataset.recordSets : [],
     mode,
+    sourceRelation: dataset.sourceRelation === 'copy' || dataset.sourceRelation === 'modified'
+      ? dataset.sourceRelation : 'original',
     sourceSelection: undefined,
     uploadedDirtyFields: Array.isArray(dataset.uploadedDirtyFields)
       ? dataset.uploadedDirtyFields
@@ -327,7 +333,7 @@ function CreateAdapterMetadataPage() {
   const [form, setForm] = useState<MetadataGeneratorForm>(initialForm)
   const [creatorDraft, setCreatorDraft] = useState<CreatorDraft>(emptyCreator)
   const [datasetDraft, setDatasetDraft] = useState<DatasetDraft>(emptyDataset)
-  const [datasetCreatorDraft, setDatasetCreatorDraft] = useState<CreatorDraft>(emptyCreator)
+  const [datasetCreatorDraft, setDatasetCreatorDraft] = useState<DatasetCreator>(emptyDatasetCreator)
   const [datasetManualField, setDatasetManualField] = useState<DatasetDatasetManualField>(emptyDatasetManualField)
   const [editingCreatorId, setEditingCreatorId] = useState<string | null>(null)
   const [editingDatasetCreatorId, setEditingDatasetCreatorId] = useState<string | null>(null)
@@ -418,7 +424,7 @@ function CreateAdapterMetadataPage() {
 
   function addDatasetCreator() {
     if (!datasetCreatorDraft.name.trim()) {
-      setError('Add a dataset creator name first.')
+      setError('Add a name for this dataset attribution first.')
       return
     }
 
@@ -439,7 +445,7 @@ function CreateAdapterMetadataPage() {
           { ...datasetCreatorDraft, id: nextDraftId('dataset-creator') },
         ],
     }))
-    setDatasetCreatorDraft(emptyCreator)
+    setDatasetCreatorDraft(emptyDatasetCreator)
     setEditingDatasetCreatorId(null)
     setError(null)
   }
@@ -463,7 +469,7 @@ function CreateAdapterMetadataPage() {
 
   function removeDatasetCreator(id: string) {
     if (editingDatasetCreatorId === id) {
-      setDatasetCreatorDraft(emptyCreator)
+      setDatasetCreatorDraft(emptyDatasetCreator)
       setEditingDatasetCreatorId(null)
     }
 
@@ -519,7 +525,7 @@ function CreateAdapterMetadataPage() {
 
   function setDatasetMode(mode: DatasetMode) {
     setDatasetDraft((current) => ({ ...emptyDataset, id: current.id, mode }))
-    setDatasetCreatorDraft(emptyCreator)
+    setDatasetCreatorDraft(emptyDatasetCreator)
     setEditingDatasetCreatorId(null)
     setError(null)
   }
@@ -527,7 +533,7 @@ function CreateAdapterMetadataPage() {
   function removeDataset(id: string) {
     if (editingDatasetId === id) {
       setDatasetDraft(emptyDataset)
-      setDatasetCreatorDraft(emptyCreator)
+      setDatasetCreatorDraft(emptyDatasetCreator)
       setEditingDatasetCreatorId(null)
       setEditingDatasetId(null)
     }
@@ -551,7 +557,7 @@ function CreateAdapterMetadataPage() {
     }
 
     setDatasetDraft(datasetToEdit)
-    setDatasetCreatorDraft(emptyCreator)
+    setDatasetCreatorDraft(emptyDatasetCreator)
     setEditingDatasetCreatorId(null)
     setEditingDatasetId(id)
     setSelectedDatasetId(id)
@@ -646,7 +652,7 @@ function CreateAdapterMetadataPage() {
 
       setForm((current) => ({ ...current, datasets }))
       setDatasetDraft(emptyDataset)
-      setDatasetCreatorDraft(emptyCreator)
+      setDatasetCreatorDraft(emptyDatasetCreator)
       setEditingDatasetCreatorId(null)
       setEditingDatasetId(null)
       setWarning(generationWarnings.length ? generationWarnings.join(' ') : null)
@@ -704,7 +710,8 @@ function CreateAdapterMetadataPage() {
   }
 
   function updateSelectedDataset(field: keyof DatasetDraft, value: string) {
-    const uploadedDirtyField = field === 'recordSetName' ? 'fields' : field
+    const uploadedDirtyField = field === 'recordSetName' ? 'fields'
+      : field === 'sourceRelation' || field === 'sourceUrl' || field === 'changeSummary' ? 'provenance' : field
     updateSelectedDatasetDraft((dataset) => ({
       ...dataset,
       [field]: value,
@@ -834,6 +841,12 @@ function CreateAdapterMetadataPage() {
 
     if (!datasets.length) {
       setError('Add at least one dataset.')
+      return
+    }
+
+    const attributionError = datasets.map(datasetAttributionError).find(Boolean)
+    if (attributionError) {
+      setError(attributionError)
       return
     }
 
@@ -979,7 +992,7 @@ function CreateAdapterMetadataPage() {
               )}
               datasetBasicsStep={(
               <DatasetBasicsStep
-                datasetCreatorActionLabel={editingDatasetCreatorId ? 'Save creator' : 'Add creator'}
+                datasetCreatorActionLabel={editingDatasetCreatorId ? 'Save entry' : datasetCreatorDraft.role === 'publisher' ? 'Add publisher' : 'Add creator'}
                 datasetCreatorDraft={datasetCreatorDraft}
                 datasetDraft={datasetDraft}
                 datasets={form.datasets}
@@ -988,12 +1001,16 @@ function CreateAdapterMetadataPage() {
                 onDatasetCreatorDraftChange={(field, value) => {
                   setDatasetCreatorDraft((current) => ({ ...current, [field]: value }))
                 }}
+                onDatasetRoleChange={(role) => setDatasetCreatorDraft((current) => ({ ...current, role }))}
                 onDatasetDraftChange={(field, value) => {
                   setDatasetDraft((current) => ({
                     ...current,
                     [field]: value,
                     uploadedDirtyFields: current.mode === 'upload'
-                      ? [...new Set([...current.uploadedDirtyFields, field as typeof current.uploadedDirtyFields[number]])]
+                      ? [...new Set([...current.uploadedDirtyFields,
+                        field === 'sourceRelation' || field === 'sourceUrl' || field === 'changeSummary'
+                          ? 'provenance' as const : field as typeof current.uploadedDirtyFields[number],
+                      ])]
                       : current.uploadedDirtyFields,
                   }))
                 }}
@@ -1008,7 +1025,7 @@ function CreateAdapterMetadataPage() {
               )}
               datasetDetailsStep={(
               <DatasetDetailsStep
-                datasetCreatorActionLabel={editingDatasetCreatorId ? 'Save creator' : 'Add creator'}
+                datasetCreatorActionLabel={editingDatasetCreatorId ? 'Save entry' : datasetCreatorDraft.role === 'publisher' ? 'Add publisher' : 'Add creator'}
                 datasetCreatorDraft={datasetCreatorDraft}
                 datasets={form.datasets}
                 datasetManualField={datasetManualField}
@@ -1019,6 +1036,7 @@ function CreateAdapterMetadataPage() {
                 onDatasetCreatorDraftChange={(field, value) => {
                   setDatasetCreatorDraft((current) => ({ ...current, [field]: value }))
                 }}
+                onDatasetRoleChange={(role) => setDatasetCreatorDraft((current) => ({ ...current, role }))}
                 onDatasetChange={updateSelectedDataset}
                 onEditDatasetCreator={editDatasetCreator}
                 onDistributionChange={updateSelectedDistribution}
@@ -1048,7 +1066,7 @@ function CreateAdapterMetadataPage() {
                   className="h-12 cursor-pointer rounded-lg bg-slate-200 px-5 text-base font-semibold text-slate-950 hover:bg-slate-300"
                   onClick={() => {
                     setDatasetDraft(emptyDataset)
-                    setDatasetCreatorDraft(emptyCreator)
+                    setDatasetCreatorDraft(emptyDatasetCreator)
                     setEditingDatasetCreatorId(null)
                     setEditingDatasetId(null)
                     setError(null)

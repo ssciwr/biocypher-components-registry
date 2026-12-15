@@ -15,6 +15,7 @@ from src.core.validation.mlcroissant import (
 
 def test_shared_context_is_croissant_1_0_compatible() -> None:
     assert CROISSANT_1_0_CONTEXT["equivalentProperty"] == "cr:equivalentProperty"
+    assert CROISSANT_1_0_CONTEXT["prov"] == "http://www.w3.org/ns/prov#"
     croissant_1_1_only_terms = {
         "annotation",
         "arrayShape",
@@ -143,6 +144,12 @@ def test_validate_embedded_dataset_wraps_dataset_fragment() -> None:
         "datePublished": "2024-01-01T00:00:00",
         "citeAs": "https://example.org/dataset",
         "creator": [{"@type": "sc:Person", "name": "Example Creator"}],
+        "publisher": [{"@type": "sc:Person", "name": "Example Publisher"}],
+        "prov:wasDerivedFrom": {"@id": "https://example.org/source"},
+        "prov:wasGeneratedBy": {
+            "@type": "prov:Activity",
+            "prov:label": "Split source rows",
+        },
         "distribution": [
             {
                 "@id": "file-1",

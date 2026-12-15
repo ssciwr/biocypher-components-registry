@@ -1,6 +1,6 @@
 import Papa, { type ParseResult } from 'papaparse'
 import type { DatasetDraft } from './types'
-import { creatorToApiValue, optionalValue } from './utils'
+import { creatorToApiValue, datasetAttributionError, optionalValue } from './utils'
 import { includedSourceEntries } from './datasetSourceSelection'
 
 const MAX_FILES = 1_000
@@ -70,7 +70,8 @@ export async function generateDatasetFromSelection(
   if (!selection) throw new Error('Select a source dataset file or folder first.')
   const includedEntries = includedSourceEntries(selection)
   if (!includedEntries.length) throw new Error('Select at least one source file to include.')
-  if (!dataset.creators.length) throw new Error('Add at least one dataset creator.')
+  const attributionError = datasetAttributionError(dataset)
+  if (attributionError) throw new Error(attributionError)
   if (includedEntries.length > MAX_FILES) {
     throw new Error(`A folder may contain at most ${MAX_FILES} files.`)
   }
@@ -98,7 +99,7 @@ export async function generateDatasetFromSelection(
         citation: optionalValue(dataset.citation),
         dataset_version: optionalValue(dataset.datasetVersion),
         date_published: optionalValue(dataset.datePublished),
-        creators: dataset.creators.map(creatorToApiValue),
+        creators: dataset.creators.filter((person) => person.role !== 'publisher').map(creatorToApiValue),
       },
     }),
     headers: { 'Content-Type': 'application/json' },

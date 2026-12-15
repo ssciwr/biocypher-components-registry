@@ -48,7 +48,10 @@ describe('browser dataset preparation', () => {
     ), { status: 200 }))
     vi.stubGlobal('fetch', fetchMock)
     const pending = generateDatasetFromSelection({ ...emptyDataset,
-      creators: [{ id: 'creator', name: 'Example', creatorType: 'Organization', affiliation: '', email: '', orcid: '', url: '' }],
+      creators: [
+        { id: 'creator', name: 'Example', creatorType: 'Organization', affiliation: '', email: '', orcid: '', url: '', role: 'creator' },
+        { id: 'publisher', name: 'Publisher', creatorType: 'Organization', affiliation: '', email: '', orcid: '', url: '', role: 'publisher' },
+      ],
       sourceSelection: { kind: 'folder', name: 'STITCH', entries: [
         { file: new File(['id\n1'], 'actions.tsv'), relativePath: 'nested/actions.tsv' },
         { file: new File(['citation'], 'citation.bibtex'), relativePath: 'citation.bibtex', excluded: true },
@@ -59,6 +62,7 @@ describe('browser dataset preparation', () => {
     const inventory = JSON.parse((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body as string)
     expect(inventory.entries).toHaveLength(1)
     expect(inventory.entries[0].relative_path).toBe('nested/actions.tsv')
+    expect(inventory.generation.creators.map((creator: { name: string }) => creator.name)).toEqual(['Example'])
     expect(hashedFiles).toEqual(['actions.tsv', 'actions.tsv'])
     expect(fetchMock.mock.calls.filter(([url]) => url.includes('/artifacts/'))).toHaveLength(1)
   })

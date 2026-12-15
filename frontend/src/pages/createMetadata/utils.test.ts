@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { emptyDataset } from './options'
-import { creatorToApiValue, datasetDraftToDocument, datasetUIStateDraftFromCroissantFile, normaliseOrcid } from './utils'
+import { creatorToApiValue, datasetAttributionError, datasetDraftToDocument, datasetUIStateDraftFromCroissantFile, normaliseOrcid } from './utils'
 import type { CreatorDraft } from './types'
 
 describe('creator ORCID export', () => {
@@ -45,6 +45,86 @@ describe('creator ORCID export', () => {
       { ...original.creator[0], identifier: canonical },
     ])
     expect(datasetDraftToDocument({ ...draft, uploadedDirtyFields: ['creators'] }).creator).toEqual(original.creator)
+  })
+})
+
+describe('dataset attribution and provenance', () => {
+  const person = (name: string, role: 'creator' | 'publisher') => ({
+    id: name, name, role, creatorType: 'Person' as const,
+    affiliation: '', email: '', orcid: '', url: '',
+  })
+
+  it('exports Jon as creator, Elias as publisher, and the immediate source', () => {
+    const document = datasetDraftToDocument({
+      ...emptyDataset,
+      creators: [person('Jon Jakobsson', 'creator'), person('Elias Farr', 'publisher')],
+      sourceRelation: 'modified',
+      sourceUrl: 'https://example.org/scconnect/interactions.csv',
+      changeSummary: 'Split rows with two UniProt target IDs.',
+    })
+    expect(document.creator).toEqual([{ '@type': 'sc:Person', name: 'Jon Jakobsson' }])
+    expect(document.publisher).toEqual([{ '@type': 'sc:Person', name: 'Elias Farr' }])
+    expect(document['prov:wasDerivedFrom']).toEqual({ '@id': 'https://example.org/scconnect/interactions.csv' })
+    expect(document['prov:wasGeneratedBy']).toEqual({
+      '@type': 'prov:Activity', 'prov:label': 'Split rows with two UniProt target IDs.',
+    })
+    expect(document['@context']).toMatchObject({ prov: 'http://www.w3.org/ns/prov#' })
+  })
+
+  it('imports publisher and source details without changing an untouched document', () => {
+    const original = {
+      '@type': 'sc:Dataset',
+      creator: { '@type': 'sc:Person', name: 'Jon', image: 'portrait.png' },
+      publisher: { '@type': 'sc:Person', name: 'Elias', image: 'publisher.png' },
+      'prov:wasDerivedFrom': { '@id': 'https://example.org/source' },
+      'prov:wasGeneratedBy': { '@type': 'prov:Activity', 'prov:label': 'Split rows' },
+    }
+    const draft = datasetUIStateDraftFromCroissantFile(original, { ...emptyDataset, mode: 'upload' })
+    expect(draft.creators.map((item) => [item.name, item.role])).toEqual([
+      ['Jon', 'creator'], ['Elias', 'publisher'],
+    ])
+    expect(draft.sourceRelation).toBe('modified')
+    expect(draft.sourceUrl).toBe('https://example.org/source')
+    expect(datasetDraftToDocument(draft)).toEqual(original)
+    const edited = { ...draft, uploadedDirtyFields: ['creators' as const], creators: draft.creators.map((item) => (
+      item.name === 'Elias' ? { ...item, name: 'Elias Farr' } : item
+    )) }
+    expect(datasetDraftToDocument(edited).publisher).toEqual({
+      '@type': 'sc:Person', name: 'Elias Farr', image: 'publisher.png',
+    })
+    expect(datasetDraftToDocument(edited).creator).toEqual(original.creator)
+    const moved = { ...draft, uploadedDirtyFields: ['creators' as const], creators: draft.creators.map((item) => (
+      item.name === 'Jon' ? { ...item, role: 'publisher' as const } : item
+    )) }
+    expect(datasetDraftToDocument(moved)).not.toHaveProperty('creator')
+    expect(datasetDraftToDocument(moved).publisher).toEqual([
+      { ...original.creator, image: 'portrait.png' }, original.publisher,
+    ])
+  })
+
+  it('requires a creator and complete provenance for a modified copy', () => {
+    expect(datasetAttributionError({ ...emptyDataset, creators: [person('Elias', 'publisher')] })).toContain('Creator role')
+    const draft = { ...emptyDataset, creators: [person('Jon', 'creator')], sourceRelation: 'modified' as const }
+    expect(datasetAttributionError(draft)).toContain('parent dataset URL')
+    expect(datasetAttributionError({ ...draft, sourceUrl: 'https://example.org/source' })).toContain('changes')
+    expect(datasetAttributionError({ ...draft, sourceUrl: 'https://example.org/source', changeSummary: 'Split rows' })).toBeNull()
+  })
+
+  it('retains existing provenance details when changing the transformation summary', () => {
+    const original = {
+      '@type': 'sc:Dataset',
+      creator: { '@type': 'sc:Person', name: 'Jon' },
+      'prov:wasDerivedFrom': { '@id': 'https://example.org/source', name: 'Source file' },
+      'prov:wasGeneratedBy': {
+        '@type': 'prov:Activity', 'prov:label': 'Earlier summary', 'prov:endedAtTime': '2024-03-31',
+      },
+    }
+    const draft = datasetUIStateDraftFromCroissantFile(original, { ...emptyDataset, mode: 'upload' })
+    const edited = { ...draft, changeSummary: 'Split UniProt IDs', uploadedDirtyFields: ['provenance' as const] }
+    expect(datasetDraftToDocument(edited)['prov:wasGeneratedBy']).toEqual({
+      '@type': 'prov:Activity', 'prov:label': 'Split UniProt IDs', 'prov:endedAtTime': '2024-03-31',
+    })
+    expect(datasetDraftToDocument(edited)['prov:wasDerivedFrom']).toEqual(original['prov:wasDerivedFrom'])
   })
 })
 

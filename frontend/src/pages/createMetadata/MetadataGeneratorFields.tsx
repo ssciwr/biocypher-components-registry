@@ -3,8 +3,10 @@ import { DocumentArrowUpIcon, DocumentCheckIcon, DocumentIcon, FolderIcon, PlusI
 import type {
   CreatorDraft,
   CreatorType,
+  DatasetCreatorRole,
   DatasetDatasetManualField,
   DatasetDraft,
+  DatasetSourceRelation,
   DatasetSourceSelection,
   SelectOption,
 } from './types'
@@ -53,6 +55,8 @@ type CreatorEditorProps = Readonly<{
   nameInputName?: string
   onAdd: () => void
   onChange: (field: keyof CreatorDraft, value: string) => void
+  datasetRole?: DatasetCreatorRole
+  onDatasetRoleChange?: (role: DatasetCreatorRole) => void
 }>
 
 type DatasetGenerateEditorProps = Readonly<{
@@ -103,6 +107,53 @@ const creatorTypeOptions: ReadonlyArray<SelectOption<CreatorType>> = [
   { label: 'Person', value: 'Person' },
   { label: 'Organization', value: 'Organization' },
 ]
+const datasetRoleOptions: ReadonlyArray<SelectOption<DatasetCreatorRole>> = [
+  { label: 'Creator', value: 'creator' },
+  { label: 'Publisher', value: 'publisher' },
+]
+const sourceRelationOptions: ReadonlyArray<SelectOption<DatasetSourceRelation>> = [
+  { label: 'Original', value: 'original' },
+  { label: 'Unmodified copy', value: 'copy' },
+  { label: 'Modified derivative', value: 'modified' },
+]
+
+function DatasetProvenanceFields({
+  draft,
+  onChange,
+}: Readonly<{ draft: DatasetDraft; onChange: (field: keyof DatasetDraft, value: string) => void }>) {
+  const relation = draft.sourceRelation ?? 'original'
+  return (
+    <div className="grid gap-4 rounded-xl border border-slate-200 bg-white p-4">
+      <SelectInput
+        helpText="Identify whether this file is the source, a verified exact copy, or a changed version."
+        label="Source relationship"
+        onChange={(value) => onChange('sourceRelation', value)}
+        options={sourceRelationOptions}
+        value={relation}
+      />
+      {relation !== 'original' ? (
+        <TextInput
+          helpText="Link to the immediate source dataset or file, preferably at a pinned revision."
+          label="Parent dataset URL"
+          maxLength={500}
+          onChange={(value) => onChange('sourceUrl', value)}
+          required
+          value={draft.sourceUrl ?? ''}
+        />
+      ) : null}
+      {relation === 'modified' ? (
+        <TextArea
+          helpText="Describe the changes made to the parent dataset."
+          label="Changes from parent"
+          maxLength={500}
+          onChange={(value) => onChange('changeSummary', value)}
+          required
+          value={draft.changeSummary ?? ''}
+        />
+      ) : null}
+    </div>
+  )
+}
 
 export const datasetMetadataSectionId = 'dataset-metadata-section'
 
@@ -516,6 +567,8 @@ export function CreatorEditor({
   nameInputName,
   onAdd,
   onChange,
+  datasetRole,
+  onDatasetRoleChange,
 }: CreatorEditorProps) {
   const ActionIcon = isEditing ? DocumentCheckIcon : null
 
@@ -539,6 +592,16 @@ export function CreatorEditor({
           value={draft.creatorType}
         />
       </div>
+      {onDatasetRoleChange ? (
+        <SelectInput
+          helpText="Creator made the dataset content; Publisher released this dataset version."
+          label="Role"
+          onChange={onDatasetRoleChange}
+          options={datasetRoleOptions}
+          surface="plain"
+          value={datasetRole ?? 'creator'}
+        />
+      ) : null}
       <TextInput
         label="Affiliation(s) (comma-separated)"
         maxLength={100}
@@ -625,12 +688,13 @@ export function DatasetGenerateEditor({
       </div>
       <TextArea
         label="Description"
-        maxLength={requirePublicationFields ? 500 : undefined}
+        maxLength={requirePublicationFields ? 750 : undefined}
         onChange={(value) => onChange('description', value)}
         placeholder="Small people dataset."
         surface="plain"
         value={draft.description}
       />
+      <DatasetProvenanceFields draft={draft} onChange={onChange} />
       <div className="grid items-stretch gap-4 md:grid-cols-2">
         <div className="grid gap-4">
           <TextInput
@@ -860,11 +924,12 @@ export function DatasetDetailsEditor({
           </div>
           <TextArea
             label="Description"
-            maxLength={publicationFieldsRequired ? 500 : undefined}
+            maxLength={publicationFieldsRequired ? 750 : undefined}
             onChange={(value) => onChange('description', value)}
             required={publicationFieldsRequired}
             value={dataset.description}
           />
+          <DatasetProvenanceFields draft={dataset} onChange={onChange} />
           <div className="grid items-stretch gap-4 md:grid-cols-2">
             <div className="grid gap-4">
               <TextInput

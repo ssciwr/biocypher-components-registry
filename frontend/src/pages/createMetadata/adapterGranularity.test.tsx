@@ -23,6 +23,8 @@ describe('adapter granularity', () => {
     expect(markup).toContain('<option value="Secondary" selected="">Secondary</option>')
     expect(markup).not.toContain('Component type')
     expect(markup).not.toContain('<option value="pipeline"')
+    expect(markup).toContain('Adapter Creators')
+    expect(markup).not.toContain('value="publisher"')
   })
 
   it('recognizes a draft containing only an explicitly selected granularity', () => {

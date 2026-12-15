@@ -79,7 +79,9 @@ describe('uploaded Croissant top-level projection', () => {
       id: expect.stringMatching(/^uploaded-creator-/),
       name: 'Kashish Parmar',
       orcid: '',
+      role: 'creator',
       uploadedIndex: 0,
+      uploadedProperty: 'creator',
       url: '/kashishparmar02',
     }])
     expect((draft.uploadedDocument?.creator as Record<string, unknown>).image).toBe(

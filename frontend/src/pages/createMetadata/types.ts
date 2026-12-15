@@ -5,6 +5,7 @@ export type MetadataStep = 1 | 2 | 3 | 4
 export type UploadedDatasetEditableField =
   | 'citation'
   | 'creators'
+  | 'provenance'
   | 'datePublished'
   | 'datasetVersion'
   | 'description'
@@ -20,7 +21,7 @@ export type SelectOption<TValue extends string = string> = Readonly<{
   value: TValue
 }>
 
-export type CreatorDraft = {
+export interface Creator {
   id: string
   affiliation: string
   creatorType: CreatorType
@@ -31,11 +32,26 @@ export type CreatorDraft = {
   url: string
 }
 
+export interface AdapterCreator extends Creator {
+  role?: never
+}
+
+export type DatasetCreatorRole = 'creator' | 'publisher'
+export interface DatasetCreator extends Creator {
+  role?: DatasetCreatorRole
+  uploadedProperty?: DatasetCreatorRole
+}
+
+// Existing saved drafts and callers still use this plain-object shape.
+export type CreatorDraft = Creator
+export type DatasetSourceRelation = 'original' | 'copy' | 'modified'
+
 export type DatasetDraft = {
   id: string
   citation: string
+  changeSummary: string
   contentUrl: string
-  creators: CreatorDraft[]
+  creators: DatasetCreator[]
   datePublished: string
   datasetVersion: string
   description: string
@@ -53,8 +69,10 @@ export type DatasetDraft = {
   recordSetName: string
   recordSets: DatasetRecordSetDraft[]
   sha256: string
+  sourceRelation: DatasetSourceRelation
   sourceSelection?: DatasetSourceSelection
   sourceFileName: string
+  sourceUrl: string
   uploadedDocument?: Record<string, unknown>
   uploadedDirtyFields: UploadedDatasetEditableField[]
   uploadedFileName: string
@@ -108,7 +126,7 @@ export type MetadataGeneratorForm = {
   granularity: '' | 'Primary' | 'Secondary'
   adapterId: string
   codeRepository: string
-  creators: CreatorDraft[]
+  creators: AdapterCreator[]
   datasets: DatasetDraft[]
   description: string
   keywords: string

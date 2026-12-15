@@ -25,6 +25,7 @@ CROISSANT_1_0_CONTEXT = {
     "sc": "https://schema.org/",
     "cr": CROISSANT_NAMESPACE_IRI,
     "rai": CROISSANT_RAI_NAMESPACE_IRI,
+    "prov": "http://www.w3.org/ns/prov#",
     "dct": "http://purl.org/dc/terms/",
     "citeAs": "cr:citeAs",
     "column": "cr:column",

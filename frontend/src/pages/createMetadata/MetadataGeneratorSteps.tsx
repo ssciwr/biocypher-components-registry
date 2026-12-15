@@ -14,6 +14,8 @@ import {
 import { licenseOptions } from './options'
 import type {
   CreatorDraft,
+  DatasetCreator,
+  DatasetCreatorRole,
   DatasetDraft,
   DatasetDatasetManualField,
   DatasetMode,
@@ -44,12 +46,13 @@ type AdapterDetailsStepProps = Readonly<{
 
 type DatasetBasicsStepProps = Readonly<{
   datasetCreatorActionLabel: string
-  datasetCreatorDraft: CreatorDraft
+  datasetCreatorDraft: DatasetCreator
   datasetDraft: DatasetDraft
   datasets: DatasetDraft[]
   isEditingDatasetCreator: boolean
   onAddDatasetCreator: () => void
   onDatasetCreatorDraftChange: (field: keyof CreatorDraft, value: string) => void
+  onDatasetRoleChange: (role: DatasetCreatorRole) => void
   onDatasetDraftChange: (field: keyof DatasetDraft, value: string) => void
   onDatasetModeChange: (mode: DatasetMode) => void
   onDatasetSourceUpload: (selection: DatasetSourceSelection | null) => void
@@ -62,7 +65,7 @@ type DatasetBasicsStepProps = Readonly<{
 
 type DatasetDetailsStepProps = Readonly<{
   datasetCreatorActionLabel: string
-  datasetCreatorDraft: CreatorDraft
+  datasetCreatorDraft: DatasetCreator
   datasets: DatasetDraft[]
   datasetManualField: DatasetDatasetManualField
   hideOverview?: boolean
@@ -70,6 +73,7 @@ type DatasetDetailsStepProps = Readonly<{
   onAddDatasetCreator: () => void
   onAddManualField: (recordSetIndex?: number) => void
   onDatasetCreatorDraftChange: (field: keyof CreatorDraft, value: string) => void
+  onDatasetRoleChange: (role: DatasetCreatorRole) => void
   onDatasetChange: (field: keyof DatasetDraft, value: string) => void
   onEditDatasetCreator: (id: string) => void
   onDistributionChange: (
@@ -200,7 +204,7 @@ export function AdapterDetailsStep({
       </div>
 
       <div className="mt-8 grid gap-4">
-        <h3 className="text-xl font-bold text-slate-950">Creators</h3>
+        <h3 className="text-xl font-bold text-slate-950">Adapter Creators</h3>
         <SelectedItemList
           emptyMessage="No creators yet"
           getLabel={(creator) => creator.name}
@@ -231,6 +235,7 @@ export function DatasetBasicsStep({
   isEditingDatasetCreator,
   onAddDatasetCreator,
   onDatasetCreatorDraftChange,
+  onDatasetRoleChange,
   onDatasetDraftChange,
   onDatasetModeChange,
   onDatasetSourceUpload,
@@ -335,7 +340,7 @@ export function DatasetBasicsStep({
             <SelectedItemList
               emptyMessage="No creators yet"
               getLabel={(creator) => creator.name}
-              getSubtitle={(creator) => creator.creatorType}
+              getSubtitle={(creator) => `${creator.creatorType} · ${creator.role === 'publisher' ? 'Publisher' : 'Creator'}`}
               items={datasetDraft.creators}
               onEdit={onEditDatasetCreator}
               onRemove={onRemoveDatasetCreator}
@@ -347,6 +352,8 @@ export function DatasetBasicsStep({
               nameInputName="dataset-creator-name"
               onAdd={onAddDatasetCreator}
               onChange={onDatasetCreatorDraftChange}
+              datasetRole={datasetCreatorDraft.role ?? 'creator'}
+              onDatasetRoleChange={onDatasetRoleChange}
             />
           </div>
         ) : null}
@@ -366,6 +373,7 @@ export function DatasetDetailsStep({
   onAddDatasetCreator,
   onAddManualField,
   onDatasetCreatorDraftChange,
+  onDatasetRoleChange,
   onDatasetChange,
   onEditDatasetCreator,
   onDistributionChange,
@@ -419,7 +427,7 @@ export function DatasetDetailsStep({
               <SelectedItemList
                 emptyMessage="No creators yet"
                 getLabel={(creator) => creator.name}
-                getSubtitle={(creator) => creator.creatorType}
+                getSubtitle={(creator) => `${creator.creatorType} · ${creator.role === 'publisher' ? 'Publisher' : 'Creator'}`}
                 items={selectedDataset.creators}
                 onEdit={onEditDatasetCreator}
                 onRemove={onRemoveDatasetCreator}
@@ -431,6 +439,8 @@ export function DatasetDetailsStep({
                 nameInputName="dataset-details-creator-name"
                 onAdd={onAddDatasetCreator}
                 onChange={onDatasetCreatorDraftChange}
+                datasetRole={datasetCreatorDraft.role ?? 'creator'}
+                onDatasetRoleChange={onDatasetRoleChange}
               />
             </div>
           </div>

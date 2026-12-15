@@ -1,7 +1,7 @@
 import type {
   AdapterCreatorGenerateRequest,
 } from '../../api/client'
-import type { CreatorDraft, DatasetDraft, DatasetDatasetManualField, DatasetRecordSetDraft } from './types'
+import type { Creator, DatasetCreator, DatasetCreatorRole, DatasetDraft, DatasetDatasetManualField, DatasetRecordSetDraft } from './types'
 import type { CroissantDocumentEdit } from './uploadedDocumentEditing'
 import { applyCroissantDocumentEdits } from './uploadedDocumentEditing'
 import { dataTypeForExport, dataTypeSelectionValue } from './fieldDataTypes'
@@ -31,7 +31,7 @@ export function normaliseOrcid(value: string) {
  * AI-Generated. Manually modified to work for both dataset creators and adapter creators as a unified JSON type
  * (rather than an array of '|' joined strings)
  */
-export function creatorToApiValue(creator: CreatorDraft): AdapterCreatorGenerateRequest {
+export function creatorToApiValue(creator: Creator): AdapterCreatorGenerateRequest {
   const orcid = optionalValue(normaliseOrcid(creator.orcid))
 
   return {
@@ -45,7 +45,7 @@ export function creatorToApiValue(creator: CreatorDraft): AdapterCreatorGenerate
 }
 
 // Save creatro correction
-function creatorToCroissantValue(creator: CreatorDraft): Record<string, unknown> {
+function creatorToCroissantValue(creator: Creator): Record<string, unknown> {
   const creatorType = creator.creatorType === 'Organization' ? 'Organization' : 'Person'
   const document: Record<string, unknown> = {
     '@type': `sc:${creatorType}`,
@@ -56,6 +56,62 @@ function creatorToCroissantValue(creator: CreatorDraft): Record<string, unknown>
   setOptional(document, 'identifier', normaliseOrcid(creator.orcid))
   setOptional(document, 'url', creator.url)
   return document
+}
+
+const provNamespace = 'http://www.w3.org/ns/prov#'
+const unchangedCopyLabel = 'Unmodified copy'
+
+function applyProvenance(document: Record<string, unknown>, dataset: DatasetDraft) {
+  const previousSource = document['prov:wasDerivedFrom']
+  const previousActivity = document['prov:wasGeneratedBy']
+  delete document['prov:wasDerivedFrom']
+  delete document['prov:wasGeneratedBy']
+  const relation = dataset.sourceRelation ?? 'original'
+  if (relation === 'original') return
+
+  const context = document['@context']
+  document['@context'] = isRecord(context)
+    ? { ...context, prov: provNamespace }
+    : Array.isArray(context) ? [...context, { prov: provNamespace }]
+      : context ? [context, { prov: provNamespace }] : { prov: provNamespace }
+  document['prov:wasDerivedFrom'] = isRecord(previousSource)
+    ? { ...previousSource, '@id': dataset.sourceUrl.trim() }
+    : { '@id': dataset.sourceUrl.trim() }
+  document['prov:wasGeneratedBy'] = {
+    ...(isRecord(previousActivity) && dataset.sourceRelation === 'modified' ? previousActivity : {}),
+    '@type': 'prov:Activity',
+    'prov:label': relation === 'copy' ? unchangedCopyLabel : dataset.changeSummary.trim(),
+  }
+}
+
+function provenanceProjection(document: Record<string, unknown>) {
+  const source = document['prov:wasDerivedFrom']
+  const sourceUrl = isRecord(source) ? textValue(source['@id']) : textValue(source)
+  const activity = document['prov:wasGeneratedBy']
+  const label = isRecord(activity) ? textValue(activity['prov:label']) : ''
+  return {
+    sourceRelation: !sourceUrl ? 'original' as const : label === unchangedCopyLabel ? 'copy' as const : 'modified' as const,
+    sourceUrl,
+    changeSummary: label === unchangedCopyLabel ? '' : label,
+  }
+}
+
+export function datasetAttributionError(dataset: DatasetDraft): string | null {
+  if (!dataset.creators.some((person) => person.name.trim() && person.role !== 'publisher')) {
+    return 'Add at least one dataset creator with the Creator role.'
+  }
+  const relation = dataset.sourceRelation ?? 'original'
+  if (relation === 'original') return null
+  try {
+    const url = new URL(dataset.sourceUrl.trim())
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('Unsupported protocol')
+  } catch {
+    return 'Add a valid HTTP(S) parent dataset URL.'
+  }
+  if (relation === 'modified' && !dataset.changeSummary.trim()) {
+    return 'Describe the changes from the parent dataset.'
+  }
+  return null
 }
 
 export function keywordsToApiValues(value: string) {
@@ -108,12 +164,19 @@ export function datasetDraftToDocument(dataset: DatasetDraft): Record<string, un
   setOptional(document, 'url', dataset.url)
   setOptional(document, 'citeAs', dataset.citation)
   setOptional(document, 'datePublished', dateAtUtcMidnight(dataset.datePublished))
+  delete document.creator
+  delete document.publisher
   const creators = dataset.creators
-    .filter((creator) => creator.name.trim())
+    .filter((creator) => creator.name.trim() && creator.role !== 'publisher')
     .map(creatorToCroissantValue)
   if (creators.length) {
     document.creator = creators
   }
+  const publishers = dataset.creators
+    .filter((creator) => creator.name.trim() && creator.role === 'publisher')
+    .map(creatorToCroissantValue)
+  if (publishers.length) document.publisher = publishers
+  applyProvenance(document, dataset)
 
   const existingDistributions = recordList(document.distribution)
   const distribution = buildDistribution(dataset, existingDistributions[0])
@@ -179,7 +242,9 @@ function uploadedDatasetDraftToDocument(
     })
   }
 
-  return applyCroissantDocumentEdits(original, edits)
+  const document = applyCroissantDocumentEdits(original, edits)
+  if (dirty.has('provenance')) applyProvenance(document, dataset)
+  return document
 }
 
 function addVersionEdit(
@@ -205,14 +270,16 @@ function addVersionEdit(
 
 function addCreatorsEdit(
   edits: CroissantDocumentEdit[],
-  creators: CreatorDraft[],
+  creators: DatasetCreator[],
   original: Record<string, unknown>,
 ) {
-  const mergedCreators = mergeUploadedCreators(creators, original.creator)
-  if (mergedCreators === undefined && Object.hasOwn(original, 'creator')) {
-    edits.push({ operation: 'remove', path: ['creator'] })
-  } else if (mergedCreators !== undefined) {
-    edits.push({ path: ['creator'], value: mergedCreators })
+  for (const property of ['creator', 'publisher'] as const) {
+    const merged = mergeUploadedCreators(creators, original, property)
+    if (merged === undefined && Object.hasOwn(original, property)) {
+      edits.push({ operation: 'remove', path: [property] })
+    } else if (merged !== undefined) {
+      edits.push({ path: [property], value: merged })
+    }
   }
 }
 
@@ -405,14 +472,16 @@ function sourceWithRenamedColumn(source: unknown, originalName: string, editedNa
   }
 }
 
-function mergeUploadedCreators(creators: CreatorDraft[], originalValue: unknown): unknown {
-  const originals = Array.isArray(originalValue) ? originalValue : [originalValue]
+function mergeUploadedCreators(creators: DatasetCreator[], originalDocument: Record<string, unknown>, property: DatasetCreatorRole): unknown {
+  const originalValue = originalDocument[property]
   const merged = creators
-    .filter((creator) => creator.name.trim())
+    .filter((creator) => creator.name.trim() && (creator.role ?? 'creator') === property)
     .map((creator) => {
+      const sourceValue = originalDocument[creator.uploadedProperty ?? 'creator']
+      const sourceOriginals = Array.isArray(sourceValue) ? sourceValue : [sourceValue]
       const original = creator.uploadedIndex === undefined
         ? undefined
-        : originals[creator.uploadedIndex]
+        : sourceOriginals[creator.uploadedIndex]
       if (!isRecord(original)) return creatorToCroissantValue(creator)
 
       const document = { ...original }
@@ -454,7 +523,11 @@ export function datasetUIStateDraftFromCroissantFile(
   uploadedFileName = '',
 ): DatasetDraft {
   const topLevel = datasetTopLevelProjectionFromCroissant(document)
-  const uploadedCreators = creatorsProjectionFromCroissant(document.creator)
+  const uploadedCreators = [
+    ...creatorsProjectionFromCroissant(document.creator, 'creator'),
+    ...creatorsProjectionFromCroissant(document.publisher, 'publisher'),
+  ]
+  const provenance = provenanceProjection(document)
   const distribution = firstRecord(document.distribution)
   const recordSet = firstRecord(document.recordSet)
   const distributions = distributionsFromCroissant(document.distribution)
@@ -471,6 +544,7 @@ export function datasetUIStateDraftFromCroissantFile(
       ? textValue(distribution?.contentUrl)
       : dataset.contentUrl || textValue(distribution?.contentUrl),
     creators: isUploaded ? uploadedCreators : dataset.creators,
+    changeSummary: isUploaded ? provenance.changeSummary : dataset.changeSummary,
     datePublished: isUploaded ? topLevel.datePublished : topLevel.datePublished || dataset.datePublished,
     datasetVersion: isUploaded ? topLevel.datasetVersion : topLevel.datasetVersion || dataset.datasetVersion,
     description: isUploaded ? topLevel.description : topLevel.description || dataset.description,
@@ -497,6 +571,8 @@ export function datasetUIStateDraftFromCroissantFile(
       : textValue(recordSet?.name) || dataset.recordSetName,
     recordSets,
     sha256: isUploaded ? textValue(distribution?.sha256) : textValue(distribution?.sha256) || dataset.sha256,
+    sourceRelation: isUploaded ? provenance.sourceRelation : dataset.sourceRelation,
+    sourceUrl: isUploaded ? provenance.sourceUrl : dataset.sourceUrl,
     uploadedDocument: document,
     uploadedDirtyFields: [],
     uploadedFileName,
@@ -553,7 +629,8 @@ function containedInLabel(value: unknown) {
 }
 
 /** Map only creator properties represented by the existing creator form. */
-export function creatorsProjectionFromCroissant(value: unknown): CreatorDraft[] {
+export function creatorsProjectionFromCroissant(value: unknown, role: DatasetCreatorRole = 'creator'): DatasetCreator[] {
+  if (value === undefined || value === null) return []
   const creators = Array.isArray(value) ? value : [value]
   return creators.flatMap((creator, uploadedIndex) => {
     if (!isRecord(creator)) return []
@@ -566,7 +643,9 @@ export function creatorsProjectionFromCroissant(value: unknown): CreatorDraft[] 
       email: textValue(creator.email),
       name,
       orcid: compatibleIdentifierValue(creator.identifier),
+      role,
       uploadedIndex,
+      uploadedProperty: role,
       url: textValue(creator.url),
     }]
   })

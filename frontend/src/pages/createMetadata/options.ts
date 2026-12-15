@@ -1,5 +1,6 @@
 import type {
   CreatorDraft,
+  DatasetCreator,
   DatasetDraft,
   MetadataGeneratorForm,
   SelectOption,
@@ -26,9 +27,12 @@ export const emptyCreator: CreatorDraft = {
   url: '',
 }
 
+export const emptyDatasetCreator: DatasetCreator = { ...emptyCreator, role: 'creator' }
+
 export const emptyDataset: DatasetDraft = {
   id: 'new-dataset',
   citation: '',
+  changeSummary: '',
   contentUrl: '',
   creators: [],
   datePublished: '',
@@ -48,7 +52,9 @@ export const emptyDataset: DatasetDraft = {
   recordSetName: '',
   recordSets: [],
   sha256: '',
+  sourceRelation: 'original',
   sourceFileName: '',
+  sourceUrl: '',
   uploadedFileName: '',
   uploadedDirtyFields: [],
   url: '',
