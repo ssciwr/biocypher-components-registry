@@ -13,6 +13,7 @@ import {
 export const licenseOptions: SelectOption[] = [
   { disabled: true, label: '(None)', value: '' },
   repositoryFileLicenseOption,
+  { label: 'License unspecified', value: 'License unspecified' },
   { label: 'No license', value: 'No license' },
   ...backendCanonicalLicenseOptions,
 ]
