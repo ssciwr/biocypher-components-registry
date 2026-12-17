@@ -10,18 +10,60 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from src.api.schemas.metadata import MetadataValidationResponse
 
 
+class WorksheetInterpretation(BaseModel):
+    """Explicit interpretation of an ambiguous sheet; never a sheet exclusion."""
+
+    sheet: str = Field(min_length=1, max_length=255)
+    kind: Literal["table", "non_tabular"] = "table"
+    header_row: int = Field(default=1, ge=1, le=100)
+    generate_blank_headers: bool = False
+
+
+class WorkbookColumnPreview(BaseModel):
+    name: str
+    original_header: str
+    position: int
+    generated: bool
+    data_type: str
+    example: str | None
+
+
+class WorkbookSheetInspection(BaseModel):
+    name: str
+    visibility: str
+    status: Literal["table", "empty", "non_tabular", "needs_review"]
+    problem: str | None
+    header_row: int
+    observed_column_count: int
+    columns: list[WorkbookColumnPreview]
+    preview: list[list[str]]
+    record_count: int
+    row_count_is_exact: bool | None = None
+    header_confirmed: bool
+
+
+class WorkbookInspectionResponse(BaseModel):
+    filename: str
+    sha256: str
+    sheets: list[WorkbookSheetInspection]
+    complete: bool
+
+
 class UploadInventoryEntryRequest(BaseModel):
     """One file selected by the browser and its planned artifact."""
 
     entry_id: str = Field(min_length=1, max_length=64)
     relative_path: str = Field(min_length=1, max_length=1024)
     original_size: int = Field(ge=0)
-    logical_format: Literal["csv", "tsv"]
+    logical_format: Literal["csv", "tsv", "xls", "xlsx", "xlsm"]
     compression: Literal["gzip"] | None = None
     artifact_mode: Literal["complete", "sample"]
     strategy: str
     artifact_size: int = Field(ge=0, le=1 * 1024 * 1024)
     content_url: str | None = None
+    worksheet_interpretations: list[WorksheetInterpretation] = Field(
+        default_factory=list, max_length=64
+    )
 
 
 class UploadGenerationRequest(BaseModel):

@@ -8,7 +8,8 @@ const MAX_FILES = 1_000
 const MAX_ARTIFACT_BYTES = 1 * 1024 * 1024
 const MAX_SESSION_ARTIFACT_BYTES = 50 * 1024 * 1024
 
-type LogicalFormat = 'csv' | 'tsv'
+type DelimitedFormat = 'csv' | 'tsv'
+type LogicalFormat = DelimitedFormat | 'xls' | 'xlsx' | 'xlsm'
 type Compression = 'gzip' | undefined
 type InventoryEntry = {
   entry_id: string
@@ -20,6 +21,7 @@ type InventoryEntry = {
   strategy: string
   artifact_size: number
   content_url?: string
+  worksheet_interpretations?: import('./workbookUpload').WorksheetInterpretation[]
 }
 type PreparedEntry = {
   artifact: Blob
@@ -84,7 +86,12 @@ export async function generateDatasetFromSelection(
       if (!inspection.format || inspection.error) throw new Error(`${source.relativePath}: ${inspection.error ?? 'Choose the separator.'}`)
       format = inspection.format
     }
-    plans.push(planEntry(source.file, source.relativePath, index, selection.kind, format))
+    if (/\.(xlsx|xlsm|xls)$/i.test(source.relativePath) && !source.workbookInspection?.complete) {
+      throw new Error(`${source.relativePath}: review every workbook sheet before adding the dataset.`)
+    }
+    const plan = planEntry(source.file, source.relativePath, index, selection.kind, format)
+    if (source.worksheetInterpretations?.length) plan.entry.worksheet_interpretations = source.worksheetInterpretations
+    plans.push(plan)
   }
   assertSafeInventory(plans.map((plan) => plan.entry))
   // Finish all local work before consuming scarce server admission capacity.
@@ -217,11 +224,13 @@ function planEntry(
   selectedPath: string,
   index: number,
   kind: 'file' | 'folder',
-  textFormat?: LogicalFormat,
+  textFormat?: DelimitedFormat,
 ): PreparedEntry {
   const relativePath = kind === 'folder' ? selectedPath : file.name
   const { compression, format } = sourceFormat(relativePath, textFormat)
-  const sample = compression === 'gzip' || artifactModeForSize(file.size) === 'sample'
+  const workbook = format !== 'csv' && format !== 'tsv'
+  if (workbook && file.size > MAX_ARTIFACT_BYTES) throw new Error('Excel uploads are limited to complete workbooks of 1 MiB. Use the CLI for larger files.')
+  const sample = !workbook && (compression === 'gzip' || artifactModeForSize(file.size) === 'sample')
   return {
     artifact: file,
     file,
@@ -292,15 +301,17 @@ async function uploadPreparedEntries(
 }
 
 async function prepareEntry(plan: PreparedEntry): Promise<PreparedEntry> {
-  const originalSha256 = await hashBlob(plan.file, plan.entry.compression !== 'gzip')
+  const delimited = plan.entry.logical_format === 'csv' || plan.entry.logical_format === 'tsv'
+  const originalSha256 = await hashBlob(plan.file, delimited && plan.entry.compression !== 'gzip')
   let artifact = plan.file as Blob
   if (plan.entry.artifact_mode === 'sample') {
+    if (plan.entry.logical_format !== 'csv' && plan.entry.logical_format !== 'tsv') throw new Error('Excel workbooks cannot use text sampling.')
     artifact = await sampleFileInWorker(plan.file, plan.entry.logical_format, plan.entry.compression === 'gzip')
   }
   return { ...plan, artifact, originalSha256 }
 }
 
-function sampleFileInWorker(file: File, format: LogicalFormat, compressed: boolean): Promise<Blob> {
+function sampleFileInWorker(file: File, format: DelimitedFormat, compressed: boolean): Promise<Blob> {
   const worker = new Worker(new URL('./sampling.worker.ts', import.meta.url), { type: 'module' })
   const id = crypto.randomUUID()
   return new Promise((resolve, reject) => {
@@ -321,7 +332,7 @@ function sampleFileInWorker(file: File, format: LogicalFormat, compressed: boole
   })
 }
 
-function hashBlob(blob: Blob, validateUtf8: boolean): Promise<string> {
+export function hashBlob(blob: Blob, validateUtf8: boolean): Promise<string> {
   const worker = new Worker(new URL('./hash.worker.ts', import.meta.url), { type: 'module' })
   const id = crypto.randomUUID()
   return new Promise((resolve, reject) => {
@@ -350,18 +361,19 @@ export function artifactModeForSize(size: number): 'complete' | 'sample' {
   return size > MAX_ARTIFACT_BYTES ? 'sample' : 'complete'
 }
 
-function mediaType(format: LogicalFormat) {
+function mediaType(format: DelimitedFormat) {
   return format === 'csv' ? 'text/csv' : 'text/tab-separated-values'
 }
 
-export function sourceFormat(path: string, textFormat?: LogicalFormat): { format: LogicalFormat; compression: Compression } {
+export function sourceFormat(path: string, textFormat?: DelimitedFormat): { format: LogicalFormat; compression: Compression } {
   const lower = path.toLowerCase()
+  for (const format of ['xlsx', 'xlsm', 'xls'] as const) if (lower.endsWith('.' + format)) return { format, compression: undefined }
   if (lower.endsWith('.txt') && textFormat) return { format: textFormat, compression: undefined }
   if (lower.endsWith('.csv.gz')) return { format: 'csv', compression: 'gzip' }
   if (lower.endsWith('.tsv.gz')) return { format: 'tsv', compression: 'gzip' }
   if (lower.endsWith('.csv')) return { format: 'csv', compression: undefined }
   if (lower.endsWith('.tsv')) return { format: 'tsv', compression: undefined }
-  throw new Error(`Unsupported file '${path}'. Use UTF-8 CSV/TSV, optionally Gzip-compressed, or a TXT table with a selected separator.`)
+  throw new Error(`Unsupported file '${path}'. Use UTF-8 CSV/TSV, optionally Gzip-compressed, a TXT table with a selected separator, or an Excel workbook.`)
 }
 
 function assertSafeInventory(entries: InventoryEntry[]) {

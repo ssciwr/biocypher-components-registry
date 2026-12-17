@@ -15,6 +15,8 @@ import { includedSourceEntries, selectionFromFile, selectionFromFolderFiles, set
 import { fieldDataTypeOptions } from './fieldDataTypes'
 import { inspectTextInWorker } from './inspectTabularText'
 import type { TextFormat } from './tabularText'
+import { inspectWorkbook, isWorkbook, type WorkbookInspection } from './workbookUpload'
+import { WorkbookReview } from './WorkbookReview'
 
 type TextInputProps = Readonly<{
   fillHeight?: boolean
@@ -444,6 +446,26 @@ export function DatasetSourceInput({ onChange, required = false, selection }: Da
 
   useEffect(() => {
     if (!selection) return
+    const pending = selection.entries.filter(entry => !entry.excluded && isWorkbook(entry.relativePath) && !entry.workbookInspection)
+    if (!pending.length) return
+    const controller = new AbortController()
+    void (async () => {
+      const results = new Map<File, WorkbookInspection>()
+      for (const entry of pending) {
+        try {
+          results.set(entry.file, await inspectWorkbook(entry.file, entry.worksheetInterpretations, controller.signal))
+        } catch (error) {
+          if (controller.signal.aborted) return
+          results.set(entry.file, { filename: entry.file.name, sha256: '', sheets: [], complete: false, error: error instanceof Error ? error.message : 'Could not inspect workbook.' })
+        }
+      }
+      if (!controller.signal.aborted) onChange({ ...selection, entries: selection.entries.map(entry => results.has(entry.file) ? { ...entry, workbookInspection: results.get(entry.file) } : entry) })
+    })()
+    return () => controller.abort()
+  }, [selection, onChange])
+
+  useEffect(() => {
+    if (!selection) return
     const pending = selection.entries.filter(entry => !entry.excluded && entry.relativePath.toLowerCase().endsWith('.txt') && !entry.txtInspection)
     if (!pending.length) return
     const controller = new AbortController()
@@ -494,7 +516,7 @@ export function DatasetSourceInput({ onChange, required = false, selection }: Da
       <span className="flex items-center gap-1.5">
         <span>Source dataset file or folder{required ? ' *' : ''}</span>
         <HelpTooltip label="Source dataset file or folder">
-          UTF-8 CSV/TSV, tabular TXT, and Gzip-compressed CSV/TSV are supported. For TXT, review the detected separator. Large or compressed files are sampled in your browser; source data is never retained.
+          UTF-8 CSV/TSV, tabular TXT, Gzip-compressed CSV/TSV, and Excel workbooks are supported. Excel files must be complete and no larger than 1 MiB. Review every workbook sheet. Large text or compressed files are sampled in your browser; source data is never retained.
         </HelpTooltip>
       </span>
       <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-4 text-sm font-normal text-slate-700">
@@ -536,7 +558,7 @@ export function DatasetSourceInput({ onChange, required = false, selection }: Da
         ) : null}
         </div>
         <input
-          accept=".csv,.tsv,.txt,.csv.gz,.tsv.gz,text/csv,text/tab-separated-values,text/plain,application/gzip"
+          accept=".csv,.tsv,.txt,.csv.gz,.tsv.gz,.xls,.xlsx,.xlsm,text/csv,text/tab-separated-values,text/plain,application/gzip"
           aria-label="Source dataset file"
           className="sr-only"
           onChange={(event) => {
@@ -572,7 +594,7 @@ export function DatasetSourceInput({ onChange, required = false, selection }: Da
           <p className="mb-2 text-xs font-normal text-slate-600" aria-live="polite">
             {includedSourceEntries(selection).length} of {selection.entries.length} files included. Uncheck a file to exclude it from generation.
           </p>
-          <div className="max-h-64 overflow-y-auto">
+          <div className={selection.entries.some(entry => !entry.excluded && isWorkbook(entry.relativePath)) ? 'grid min-w-0 gap-3' : 'max-h-64 overflow-y-auto'}>
             {selection.entries.map((entry, index) => (
               <div key={entry.relativePath}>
               <label className="flex cursor-pointer items-start gap-3 rounded-lg px-2 py-2 text-sm font-normal hover:bg-slate-50" key={entry.relativePath}>
@@ -584,6 +606,12 @@ export function DatasetSourceInput({ onChange, required = false, selection }: Da
                 />
                 <span className="min-w-0 break-all">{entry.relativePath}</span>
               </label>
+              {!entry.excluded && isWorkbook(entry.relativePath) ? <div className="mb-3 min-w-0 font-normal sm:ml-9">
+                <WorkbookReview inspection={entry.workbookInspection}
+                  onRetry={() => onChange({ ...selection, entries: selection.entries.map((item, itemIndex) => itemIndex === index ? { ...item, workbookInspection: undefined } : item) })}
+                  onInterpret={choice => onChange({ ...selection, entries: selection.entries.map((item, itemIndex) => itemIndex === index ? { ...item, worksheetInterpretations: [...(item.worksheetInterpretations ?? []).filter(previous => previous.sheet !== choice.sheet), choice], workbookInspection: undefined } : item) })}
+                />
+              </div> : null}
               {!entry.excluded && entry.relativePath.toLowerCase().endsWith('.txt') ? (
                 <div className="ml-9 mb-3 grid gap-2 text-xs font-normal">
                   <label className="flex items-center gap-2">
@@ -636,7 +664,7 @@ export function CreatorEditor({
   const ActionIcon = isEditing ? DocumentCheckIcon : null
 
   return (
-    <div className="grid gap-4 rounded-xl border border-slate-200 bg-slate-50 p-5">
+    <div className="grid min-w-0 gap-4 rounded-xl border border-slate-200 bg-slate-50 p-5">
       <div className="grid gap-4 md:grid-cols-2">
         <TextInput
           label="Name"
@@ -731,9 +759,9 @@ export function DatasetGenerateEditor({
     <div className="grid gap-4 rounded-xl border border-slate-200 bg-slate-50 p-5">
       {showSource ? <DatasetSourceInput onChange={onSourceFileChange} required={sourceRequired} selection={draft.sourceSelection} /> : null}
       {showSource && draft.sourceFileName ? (
-        <p className="inline-flex w-fit items-center gap-2 rounded-full bg-blue-50 px-3 py-1 text-sm font-semibold text-blue-700">
-          <DocumentArrowUpIcon className="h-4 w-4" aria-hidden="true" />
-          {draft.sourceFileName}
+        <p className="inline-flex w-fit min-w-0 max-w-full items-center gap-2 rounded-full bg-blue-50 px-3 py-1 text-sm font-semibold text-blue-700">
+          <DocumentArrowUpIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="min-w-0 break-all">{draft.sourceFileName}</span>
         </p>
       ) : null}
       <div className="grid gap-4 md:grid-cols-2">

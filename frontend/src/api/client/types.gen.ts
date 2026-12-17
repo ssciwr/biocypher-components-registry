@@ -1384,7 +1384,7 @@ export type UploadInventoryEntryRequest = {
     /**
      * Logical Format
      */
-    logical_format: 'csv' | 'tsv';
+    logical_format: 'csv' | 'tsv' | 'xls' | 'xlsx' | 'xlsm';
     /**
      * Compression
      */
@@ -1405,6 +1405,10 @@ export type UploadInventoryEntryRequest = {
      * Content Url
      */
     content_url?: string | null;
+    /**
+     * Worksheet Interpretations
+     */
+    worksheet_interpretations?: Array<WorksheetInterpretation>;
 };
 
 /**
@@ -1625,6 +1629,132 @@ export type ValidationError = {
     ctx?: {
         [key: string]: unknown;
     };
+};
+
+/**
+ * WorkbookColumnPreview
+ */
+export type WorkbookColumnPreview = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Original Header
+     */
+    original_header: string;
+    /**
+     * Position
+     */
+    position: number;
+    /**
+     * Generated
+     */
+    generated: boolean;
+    /**
+     * Data Type
+     */
+    data_type: string;
+    /**
+     * Example
+     */
+    example: string | null;
+};
+
+/**
+ * WorkbookInspectionResponse
+ */
+export type WorkbookInspectionResponse = {
+    /**
+     * Filename
+     */
+    filename: string;
+    /**
+     * Sha256
+     */
+    sha256: string;
+    /**
+     * Sheets
+     */
+    sheets: Array<WorkbookSheetInspection>;
+    /**
+     * Complete
+     */
+    complete: boolean;
+};
+
+/**
+ * WorkbookSheetInspection
+ */
+export type WorkbookSheetInspection = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Visibility
+     */
+    visibility: string;
+    /**
+     * Status
+     */
+    status: 'table' | 'empty' | 'non_tabular' | 'needs_review';
+    /**
+     * Problem
+     */
+    problem: string | null;
+    /**
+     * Header Row
+     */
+    header_row: number;
+    /**
+     * Observed Column Count
+     */
+    observed_column_count: number;
+    /**
+     * Columns
+     */
+    columns: Array<WorkbookColumnPreview>;
+    /**
+     * Preview
+     */
+    preview: Array<Array<string>>;
+    /**
+     * Record Count
+     */
+    record_count: number;
+    /**
+     * Row Count Is Exact
+     */
+    row_count_is_exact?: boolean | null;
+    /**
+     * Header Confirmed
+     */
+    header_confirmed: boolean;
+};
+
+/**
+ * WorksheetInterpretation
+ *
+ * Explicit interpretation of an ambiguous sheet; never a sheet exclusion.
+ */
+export type WorksheetInterpretation = {
+    /**
+     * Sheet
+     */
+    sheet: string;
+    /**
+     * Kind
+     */
+    kind?: 'table' | 'non_tabular';
+    /**
+     * Header Row
+     */
+    header_row?: number;
+    /**
+     * Generate Blank Headers
+     */
+    generate_blank_headers?: boolean;
 };
 
 export type GetMeApiV1AuthMeGetData = {
@@ -2041,6 +2171,46 @@ export type GenerateAdapterMetadataApiV1MetadataAdaptersGeneratePostResponses = 
 };
 
 export type GenerateAdapterMetadataApiV1MetadataAdaptersGeneratePostResponse = GenerateAdapterMetadataApiV1MetadataAdaptersGeneratePostResponses[keyof GenerateAdapterMetadataApiV1MetadataAdaptersGeneratePostResponses];
+
+export type InspectUploadedWorkbookApiV1MetadataWorkbooksInspectPostData = {
+    body?: never;
+    headers: {
+        /**
+         * X-Original-Sha256
+         */
+        'X-Original-SHA256': string;
+        /**
+         * X-Worksheet-Interpretations
+         */
+        'X-Worksheet-Interpretations'?: string;
+    };
+    path?: never;
+    query: {
+        /**
+         * Filename
+         */
+        filename: string;
+    };
+    url: '/api/v1/metadata/workbooks/inspect';
+};
+
+export type InspectUploadedWorkbookApiV1MetadataWorkbooksInspectPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type InspectUploadedWorkbookApiV1MetadataWorkbooksInspectPostError = InspectUploadedWorkbookApiV1MetadataWorkbooksInspectPostErrors[keyof InspectUploadedWorkbookApiV1MetadataWorkbooksInspectPostErrors];
+
+export type InspectUploadedWorkbookApiV1MetadataWorkbooksInspectPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: WorkbookInspectionResponse;
+};
+
+export type InspectUploadedWorkbookApiV1MetadataWorkbooksInspectPostResponse = InspectUploadedWorkbookApiV1MetadataWorkbooksInspectPostResponses[keyof InspectUploadedWorkbookApiV1MetadataWorkbooksInspectPostResponses];
 
 export type CreateUploadSessionApiV1MetadataUploadSessionsPostData = {
     body: UploadSessionCreateRequest;

@@ -39,7 +39,7 @@ class UploadInventoryEntry:
     entry_id: str
     relative_path: str
     original_size: int
-    logical_format: Literal["csv", "tsv"]
+    logical_format: Literal["csv", "tsv", "xls", "xlsx", "xlsm"]
     artifact_mode: Literal["complete", "sample"]
     strategy: str
     declared_artifact_size: int = 0
@@ -50,6 +50,7 @@ class UploadInventoryEntry:
     artifact_size: int = 0
     uploading: bool = False
     artifact_relative_path: str | None = None
+    worksheet_interpretations: list[dict[str, Any]] = field(default_factory=list)
 
     @property
     def generation_path(self) -> str:

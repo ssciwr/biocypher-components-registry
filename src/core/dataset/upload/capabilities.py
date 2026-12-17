@@ -21,6 +21,17 @@ def validate_capability(
     """Reject unsupported format, mode, and strategy combinations."""
     if logical_format not in SUPPORTED_FORMATS:
         raise ValueError(f"Unsupported web-upload format: {logical_format}")
+    if logical_format in {"xls", "xlsx", "xlsm"}:
+        if (
+            compression
+            or artifact_mode != "complete"
+            or strategy != "complete-file-v1"
+            or original_size > MAX_ARTIFACT_BYTES
+        ):
+            raise ValueError(
+                "Excel requires a complete, uncompressed workbook no larger than 1 MiB. Use the CLI for larger workbooks."
+            )
+        return
     if strategy not in SUPPORTED_STRATEGIES:
         raise ValueError(f"Unsupported sampling strategy: {strategy}")
     if compression not in {None, "gzip"}:
@@ -55,6 +66,18 @@ def validate_capability(
 
 def validate_entry_capability(entry: UploadInventoryEntry) -> None:
     """Validate the capability tuple declared for one inventory entry."""
+    if entry.logical_format in {
+        "xls",
+        "xlsx",
+        "xlsm",
+    } and not entry.relative_path.lower().endswith("." + entry.logical_format):
+        raise ValueError("Workbook extension must match the declared format.")
+    if entry.worksheet_interpretations and entry.logical_format not in {
+        "xls",
+        "xlsx",
+        "xlsm",
+    }:
+        raise ValueError("Worksheet interpretations require an Excel workbook.")
     if entry.relative_path.lower().endswith(".txt.gz"):
         raise ValueError("Compressed TXT uploads are not supported.")
     if entry.relative_path.lower().endswith(".txt") and entry.compression is not None:

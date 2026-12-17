@@ -751,6 +751,70 @@
         }
       }
     },
+    "/api/v1/metadata/workbooks/inspect": {
+      "post": {
+        "tags": [
+          "metadata"
+        ],
+        "summary": "Inspect Uploaded Workbook",
+        "description": "Inspect every sheet in bounded scratch, using the existing admission queue.",
+        "operationId": "inspect_uploaded_workbook_api_v1_metadata_workbooks_inspect_post",
+        "parameters": [
+          {
+            "name": "filename",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "title": "Filename"
+            }
+          },
+          {
+            "name": "X-Original-SHA256",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Original-Sha256"
+            }
+          },
+          {
+            "name": "X-Worksheet-Interpretations",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "[]",
+              "title": "X-Worksheet-Interpretations"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkbookInspectionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/metadata/upload-sessions": {
       "post": {
         "tags": [
@@ -5343,7 +5407,10 @@
             "type": "string",
             "enum": [
               "csv",
-              "tsv"
+              "tsv",
+              "xls",
+              "xlsx",
+              "xlsm"
             ],
             "title": "Logical Format"
           },
@@ -5387,6 +5454,14 @@
               }
             ],
             "title": "Content Url"
+          },
+          "worksheet_interpretations": {
+            "items": {
+              "$ref": "#/components/schemas/WorksheetInterpretation"
+            },
+            "type": "array",
+            "maxItems": 64,
+            "title": "Worksheet Interpretations"
           }
         },
         "type": "object",
@@ -5844,6 +5919,210 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "WorkbookColumnPreview": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "original_header": {
+            "type": "string",
+            "title": "Original Header"
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "generated": {
+            "type": "boolean",
+            "title": "Generated"
+          },
+          "data_type": {
+            "type": "string",
+            "title": "Data Type"
+          },
+          "example": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Example"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "original_header",
+          "position",
+          "generated",
+          "data_type",
+          "example"
+        ],
+        "title": "WorkbookColumnPreview"
+      },
+      "WorkbookInspectionResponse": {
+        "properties": {
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "sheets": {
+            "items": {
+              "$ref": "#/components/schemas/WorkbookSheetInspection"
+            },
+            "type": "array",
+            "title": "Sheets"
+          },
+          "complete": {
+            "type": "boolean",
+            "title": "Complete"
+          }
+        },
+        "type": "object",
+        "required": [
+          "filename",
+          "sha256",
+          "sheets",
+          "complete"
+        ],
+        "title": "WorkbookInspectionResponse"
+      },
+      "WorkbookSheetInspection": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "visibility": {
+            "type": "string",
+            "title": "Visibility"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "table",
+              "empty",
+              "non_tabular",
+              "needs_review"
+            ],
+            "title": "Status"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "header_row": {
+            "type": "integer",
+            "title": "Header Row"
+          },
+          "observed_column_count": {
+            "type": "integer",
+            "title": "Observed Column Count"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/WorkbookColumnPreview"
+            },
+            "type": "array",
+            "title": "Columns"
+          },
+          "preview": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Preview"
+          },
+          "record_count": {
+            "type": "integer",
+            "title": "Record Count"
+          },
+          "row_count_is_exact": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row Count Is Exact"
+          },
+          "header_confirmed": {
+            "type": "boolean",
+            "title": "Header Confirmed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "visibility",
+          "status",
+          "problem",
+          "header_row",
+          "observed_column_count",
+          "columns",
+          "preview",
+          "record_count",
+          "header_confirmed"
+        ],
+        "title": "WorkbookSheetInspection"
+      },
+      "WorksheetInterpretation": {
+        "properties": {
+          "sheet": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Sheet"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "table",
+              "non_tabular"
+            ],
+            "title": "Kind",
+            "default": "table"
+          },
+          "header_row": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Header Row",
+            "default": 1
+          },
+          "generate_blank_headers": {
+            "type": "boolean",
+            "title": "Generate Blank Headers",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "sheet"
+        ],
+        "title": "WorksheetInterpretation",
+        "description": "Explicit interpretation of an ambiguous sheet; never a sheet exclusion."
       }
     }
   }

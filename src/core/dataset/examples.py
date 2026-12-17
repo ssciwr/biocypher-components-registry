@@ -18,6 +18,7 @@ class ExampleSource:
     delimiter: str = ","
     compressed: bool = False
     max_bytes: int = 1024 * 1024
+    workbook_field_examples: dict[str, str] | None = None
 
 
 def collect_examples(values: Iterable[str], count: int = 1) -> list[str]:
@@ -69,6 +70,18 @@ def add_field_examples(
             file_object.get("@id") if isinstance(file_object, dict) else file_object
         )
         extract = mapping.get("extract")
+        if mapping.get("transform"):
+            unmapped += 1
+            continue
+        if (
+            isinstance(file_id, str)
+            and file_id in sources
+            and sources[file_id].workbook_field_examples is not None
+        ):
+            value = sources[file_id].workbook_field_examples.get(field.get("@id"))
+            if value is not None:
+                field["examples"] = [value]
+            continue
         column = extract.get("column") if isinstance(extract, dict) else None
         if (
             not isinstance(file_id, str)

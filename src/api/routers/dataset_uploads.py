@@ -4,10 +4,21 @@ from __future__ import annotations
 
 import asyncio
 import json
+from dataclasses import asdict
 from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    Header,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+    status,
+)
+from pydantic import TypeAdapter, ValidationError
 
 from src.api.dependencies import get_upload_session_manager
 from src.api.schemas.dataset_uploads import (
@@ -18,6 +29,8 @@ from src.api.schemas.dataset_uploads import (
     UploadSessionCreateRequest,
     UploadSessionCreateResponse,
     UploadSessionStatusResponse,
+    WorkbookInspectionResponse,
+    WorksheetInterpretation,
 )
 from src.api.schemas.metadata import MetadataValidationResponse
 from src.core.dataset.backends.auto_select import select_generator
@@ -45,6 +58,109 @@ from src.core.validation import validate_dataset
 
 router = APIRouter()
 _NO_STORE = "no-store, max-age=0"
+
+
+@router.post("/metadata/workbooks/inspect", response_model=WorkbookInspectionResponse)
+async def inspect_uploaded_workbook(
+    request: Request,
+    response: Response,
+    manager: Annotated[UploadSessionManager, Depends(get_upload_session_manager)],
+    filename: str = Query(min_length=1, max_length=255),
+    original_sha256: str = Header(alias="X-Original-SHA256"),
+    interpretations: str = Header(default="[]", alias="X-Worksheet-Interpretations"),
+) -> dict:
+    """Inspect every sheet in bounded scratch, using the existing admission queue."""
+    from src.core.dataset.workbook_process import run_workbook_operation
+
+    session = None
+    _no_store(response)
+    try:
+        if Path(filename).name != filename or len(interpretations) > 16_384:
+            raise ValueError("Invalid workbook name or interpretation size.")
+        choices = TypeAdapter(list[WorksheetInterpretation]).validate_json(
+            interpretations
+        )
+        if len(choices) > 64:
+            raise ValueError("A workbook supports at most 64 sheet interpretations.")
+        length = int(request.headers.get("content-length", "-1"))
+        if not 0 < length <= MAX_ARTIFACT_BYTES:
+            raise UploadSessionError(
+                "Excel inspection requires a complete workbook no larger than 1 MiB.",
+                status_code=413,
+            )
+        logical_format = Path(filename).suffix.lower().lstrip(".")
+        if logical_format not in {"xls", "xlsx", "xlsm"}:
+            raise ValueError("Choose an XLS, XLSX or XLSM workbook.")
+        entry = UploadInventoryEntry(
+            entry_id="workbook",
+            relative_path=filename,
+            original_size=length,
+            logical_format=logical_format,
+            artifact_mode="complete",
+            strategy="complete-file-v1",
+            declared_artifact_size=length,
+        )
+        session, _ = await manager.create(
+            source_kind="file",
+            source_name=filename,
+            entries=[entry],
+            generation=UploadGenerationOptions(),
+        )
+        await manager.upload_artifact(
+            session=session,
+            entry_id=entry.entry_id,
+            body=request.stream(),
+            content_length=length,
+            artifact_sha256=original_sha256,
+            original_sha256=original_sha256,
+        )
+
+        async def inspect(current):
+            try:
+                task = asyncio.create_task(
+                    asyncio.to_thread(
+                        run_workbook_operation,
+                        {
+                            "operation": "inspect",
+                            "path": str(current.input_root / filename),
+                            "interpretations": [item.model_dump() for item in choices],
+                        },
+                        current.root,
+                    )
+                )
+                try:
+                    return await asyncio.shield(task)
+                except asyncio.CancelledError:
+                    await task
+                    raise
+            except ValueError as exc:
+                return {"error": str(exc)}
+
+        await manager.enqueue_generation(session, inspect)
+
+        async def wait_result():
+            while session.terminal_result is None:
+                await asyncio.sleep(0.05)
+            return session.terminal_result
+
+        waiter = asyncio.create_task(wait_result())
+        try:
+            terminal = await asyncio.shield(waiter)
+        except asyncio.CancelledError:
+            await waiter
+            raise
+        result = terminal.value
+        if terminal.error or not isinstance(result, dict):
+            raise ValueError("Workbook inspection failed.")
+        if result.get("error"):
+            raise ValueError(result["error"])
+        _no_store(response)
+        return result
+    except (UploadSessionError, ValueError, ValidationError) as exc:
+        _raise_upload_http(exc)
+    finally:
+        if session is not None:
+            await manager.destroy(session.session_id)
 
 
 @router.post(
@@ -246,6 +362,15 @@ def _generate_and_reconcile(
     from src.core.dataset.upload.tabular_text import prepare_text_artifacts
 
     prepare_text_artifacts(session)
+    workbook_entries = [
+        entry
+        for entry in session.entries.values()
+        if entry.logical_format in {"xls", "xlsx", "xlsm"}
+    ]
+    if workbook_entries and session.generation.generator == "native":
+        raise UploadSessionError(
+            "Excel generation requires Baker; Native does not support Excel."
+        )
     output_path = session.root / "dataset.jsonld"
     # Baker's contract is directory-based. A single selected file is therefore
     # placed in its isolated input directory and uses the same backend path as
@@ -273,11 +398,37 @@ def _generate_and_reconcile(
         generator_name = requested_generator
     if generator_name not in {"croissant-baker", "native"}:
         raise UploadSessionError("No supported generator was selected.")
+    workbook_result = None
     try:
-        result = execute_dataset_request(request=request, generator=generator_name)
-    except RuntimeError as exc:
+        if workbook_entries:
+            from src.core.dataset.workbook_process import run_workbook_operation
+
+            workbook_result = run_workbook_operation(
+                {
+                    "operation": "generate",
+                    "input_root": str(session.input_root),
+                    "entries": [
+                        {
+                            "path": entry.generation_path,
+                            "interpretations": entry.worksheet_interpretations,
+                        }
+                        for entry in workbook_entries
+                    ],
+                    "generation": {**asdict(options), "name": request.name},
+                },
+                session.root,
+            )
+            from src.core.dataset.request import GenerationResult
+
+            result = GenerationResult(
+                output_path=str(output_path), document=workbook_result["document"]
+            )
+            generator_name = "croissant-baker"
+        else:
+            result = execute_dataset_request(request=request, generator=generator_name)
+    except (RuntimeError, ValueError) as exc:
         raise UploadSessionError(
-            "Dataset generation failed. Verify the selected CSV/TSV source and metadata."
+            "Dataset generation failed. Verify the selected source files and metadata."
         ) from exc
     document = result.document or _load_bounded_json(output_path)
     sources = {}
@@ -291,6 +442,9 @@ def _generate_and_reconcile(
                 delimiter="\t" if entry.logical_format == "tsv" else ",",
                 compressed=entry.compression == "gzip",
                 max_bytes=MAX_ARTIFACT_BYTES,
+                workbook_field_examples=workbook_result["field_examples"]
+                if workbook_result and entry.logical_format in {"xls", "xlsx", "xlsm"}
+                else None,
             )
     example_warnings = add_field_examples(document, sources)
     reconciled = reconcile_generated_metadata(document, session)

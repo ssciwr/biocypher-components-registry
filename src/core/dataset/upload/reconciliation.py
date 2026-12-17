@@ -59,7 +59,9 @@ def reconcile_generated_metadata(
         file_object["contentUrl"] = entry.content_url or entry.relative_path
         file_object["contentSize"] = str(entry.original_size)
         file_object["sha256"] = entry.original_sha256
-        logical_encoding = (
+        from src.core.dataset.workbook_formats import WORKBOOK_MIMES
+
+        logical_encoding = WORKBOOK_MIMES.get(entry.logical_format) or (
             "text/csv" if entry.logical_format == "csv" else "text/tab-separated-values"
         )
         file_object["encodingFormat"] = (
@@ -95,7 +97,19 @@ def _restore_upload_record_sets(
     record_sets = document.get("recordSet", [])
     if isinstance(record_sets, dict):
         record_sets = [record_sets]
-    for record_set in record_sets:
+    matched = [
+        record_set
+        for record_set in record_sets
+        if any(
+            field.get("source", {}).get("fileObject", {}).get("@id") == file_id
+            for field in (
+                record_set.get("field", [])
+                if isinstance(record_set.get("field", []), list)
+                else [record_set["field"]]
+            )
+        )
+    ]
+    for sheet_index, record_set in enumerate(matched):
         fields = record_set.get("field", [])
         if isinstance(fields, dict):
             fields = [fields]
@@ -105,7 +119,9 @@ def _restore_upload_record_sets(
         ):
             continue
         old_id = record_set.get("@id")
-        new_id = f"records_{entry.entry_id}"
+        new_id = f"records_{entry.entry_id}" + (
+            f"_{sheet_index}" if len(matched) > 1 else ""
+        )
 
         _restore_record_set_values(record_set, old_id, new_id, alias, original)
         # Column names are data, and can contain whitespace or characters that

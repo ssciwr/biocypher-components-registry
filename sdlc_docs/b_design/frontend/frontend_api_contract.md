@@ -518,6 +518,21 @@ original bytes, uses complete files up to 1 MiB, and prepares complete-row
 samples for larger plain files and gzip sources. The declared artifacts are
 limited to 1 MiB each and 50 MiB per session.
 
+Excel `.xls`, `.xlsx` and `.xlsm` uploads accept complete binary workbooks up to
+1 MiB. They use Baker; explicit Native generation is rejected. Before admission,
+the browser posts raw bytes to `/api/v1/metadata/workbooks/inspect`, supplying
+the `filename` query parameter, `X-Original-SHA256`, and a JSON array in
+`X-Worksheet-Interpretations`. Inspection uses the existing bounded queue and
+returns a no-store response with previews and status for every sheet. Ambiguous
+sheets require a confirmed header (rows 1–100, optional generated blank-header
+names) or explicit non-tabular classification. No sheet is excluded from scope.
+Upload entries carry `logical_format: xls | xlsx | xlsm` and
+`worksheet_interpretations`; generation revalidates the full workbook. The
+Croissant includes one RecordSet per table and a `hasPart` sheet manifest,
+including hidden, empty and non-tabular sheets. Original bytes and checksums are
+preserved. Binary workbooks never enter text sampling; larger files require the
+CLI. See [Excel upload design](excel_upload_proposal.md) for processing limits.
+
 For `.txt`, a browser worker evaluates comma and tab interpretations within a
 256 KiB prefix and up to 50 complete data records. A preview and per-file
 separator control let the user keep or override the suggestion. Ambiguous

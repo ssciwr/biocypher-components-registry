@@ -44,7 +44,7 @@ logger = logging.getLogger(__name__)
 
 _ENTRY_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 _GENERATION_FAILED = (
-    "Dataset generation failed. Verify the selected CSV/TSV source and metadata."
+    "Dataset generation failed. Verify the selected source files and metadata."
 )
 
 

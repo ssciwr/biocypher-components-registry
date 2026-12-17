@@ -105,6 +105,8 @@ export type DatasetSourceSelection = {
 }
 
 export type DatasetSourceEntry = {
+  worksheetInterpretations?: import('./workbookUpload').WorksheetInterpretation[]
+  workbookInspection?: import('./workbookUpload').WorkbookInspection
   txtOverride?: import('./tabularText').TextFormat
   txtInspection?: import('./tabularText').TextInspection
   excluded?: boolean
