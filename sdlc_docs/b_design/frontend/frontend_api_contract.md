@@ -511,11 +511,71 @@ validation
 
 For browser-selected source data, the React application uses the upload-session
 protocol for both a single file and a folder. It does not call the standalone
-multipart endpoint above. The browser accepts one UTF-8 CSV/TSV file or a folder
-of up to 1,000 CSV/TSV files, including `.csv.gz` and `.tsv.gz`. It hashes the
+multipart endpoint above. The browser accepts UTF-8 CSV/TSV and tabular `.txt`
+files, individually or in folders of up to 1,000 files, including `.csv.gz` and
+`.tsv.gz` sources. It hashes the
 original bytes, uses complete files up to 1 MiB, and prepares complete-row
 samples for larger plain files and gzip sources. The declared artifacts are
 limited to 1 MiB each and 50 MiB per session.
+
+For `.txt`, a browser worker evaluates comma and tab interpretations within a
+256 KiB prefix and up to 50 complete data records. A preview and per-file
+separator control let the user keep or override the suggestion. Ambiguous
+interpretations require a selection. TXT tables require distinct nonblank
+headers, at least two columns and one data record. `.txt.gz` is not supported.
+Choosing a separator rebuilds the preview and artifacts before session admission.
+Excluded entries do not require an interpretation. A prefix preview or coverage
+sample is not a full-source validation result.
+
+The API keeps the same inventory shape: `relative_path` identifies the original
+TXT file and `logical_format` remains `csv | tsv`. Before generation the server
+validates the complete uploaded TXT artifact against the chosen delimiter and
+moves it to a private, collision-free `.csv` or `.tsv` path. Both Baker and Native
+receive these supported logical inputs. An explicit mapping binds each staged
+path to its source entry for shared examples and reconciliation. Original name,
+URL, size and SHA-256 are restored; `encodingFormat` reflects the table format.
+Private artifact paths and aliases do not appear in exported metadata. Direct
+CLI TXT support is outside this browser workflow.
+
+After either generator runs, a shared registry extractor reads the uploaded
+artifacts and attaches the first nonblank source value to each directly mapped
+field's `examples` array. The generator's source FileObject and column mappings
+determine the association; display names do not. Example spelling is preserved,
+including leading zeros and whitespace. Empty columns have no examples.
+Examples are observed source values and become part of the exported metadata.
+For large or gzip sources, the browser streams the source until every column
+has a nonblank value or reaches EOF. It retains complete rows containing each
+column's first nonblank value, replacing optional prefix rows as needed within
+the existing 768 KiB sample budget. Sparse values beyond the prefix are therefore
+available to either backend. If the required rows cannot fit, preparation fails
+explicitly instead of silently omitting examples. Gzip scanning uses bounded
+memory rather than an 8 MiB prefix limit. The field table displays `No example
+found` when metadata has no example; imported or older metadata may lack examples
+without establishing that the original column is empty.
+Extraction reads only the prepared artifacts, bounds gzip
+decompression to 1 MiB per artifact, and reports unavailable mappings or read
+failures as bounded warnings without switching generators.
+
+Reconciliation preserves field examples while removing distribution samples,
+internal upload details, private scratch values, and sample-derived counts.
+The field table displays the first example, or `No example found` when absent.
+Existing drafts must be regenerated to acquire missing examples.
+
+Dataset attribution offers Creator, Upstream creator, and Publisher. Roles
+refer to the exact dataset version being described. An upstream creator is
+exported as `creator` on the immediate parent dataset under
+`prov:wasDerivedFrom`, never as creator of the current copy. A known publisher
+can be recorded without asserting who modified the data. Original/direct-source
+datasets require a Creator; copied or modified versions accept a Creator or
+Publisher and require their parent URL (and a change summary for derivatives).
+
+Upload generation sends each attribution entry in `generation.creators` with
+an explicit `role` (`creator`, `upstream_creator`, or `publisher`) and supplies
+`generation.source_url` for upstream attribution. Both generation backends use
+these names as generation inputs; reconciliation restores the explicit roles
+before validation or returning metadata. Legacy requests without roles retain
+their previous behavior. Saved drafts retain upstream roles, and imported
+parent attribution is preserved through edits and export.
 
 Importing an existing dataset Croissant file is separate from source-data
 generation. The browser reads the JSON-LD document locally, projects supported
