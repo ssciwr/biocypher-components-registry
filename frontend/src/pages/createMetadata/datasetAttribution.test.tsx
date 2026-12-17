@@ -52,12 +52,12 @@ describe('upstream dataset attribution', () => {
     })
   })
 
-  it.each(['copy', 'modified'] as const)('allows %s attribution when modification authorship is unknown', (sourceRelation) => {
+  it.each(['copy', 'modified'] as const)('blocks %s generation when the current dataset creator is unknown', (sourceRelation) => {
     const draft = {
       ...emptyDataset, sourceRelation, sourceUrl, changeSummary: 'Split rows',
       creators: [person('Jon', 'upstream_creator'), person('Elias', 'publisher')],
     }
-    expect(datasetAttributionError(draft)).toBeNull()
+    expect(datasetAttributionError(draft)).toContain('Creator role')
     const result = datasetDraftToDocument(draft)
     expect(result).not.toHaveProperty('creator')
     expect(result.publisher).toEqual([{ '@type': 'sc:Person', name: 'Elias' }])
@@ -66,6 +66,21 @@ describe('upstream dataset attribution', () => {
 
   it('requires a parent relationship for upstream authors', () => {
     expect(datasetAttributionError({ ...emptyDataset, creators: [person('Jon', 'upstream_creator')] })).toContain('copy or derivative')
+  })
+
+  it('preserves imported publisher-only attribution but blocks generation until a creator is supplied', () => {
+    const document = {
+      '@type': 'sc:Dataset', name: 'Fallback mappings',
+      publisher: [{ '@type': 'sc:Person', name: 'Elias Farr' }],
+      license: 'License unspecified',
+    }
+    const draft = datasetUIStateDraftFromCroissantFile(document, { ...emptyDataset, mode: 'upload' })
+    expect(draft.creators.map(person => [person.name, person.role])).toEqual([['Elias Farr', 'publisher']])
+    expect(datasetAttributionError(draft)).toContain('Creator role')
+    expect(datasetDraftToDocument(draft)).toEqual(document)
+    expect(datasetAttributionError({ ...draft, creators: [] })).toContain('Creator role')
+    expect(datasetAttributionError({ ...draft, creators: [person('  ', 'creator')] })).toContain('Creator role')
+    expect(datasetAttributionError({ ...draft, creators: [...draft.creators, person('Verified author', 'creator')] })).toBeNull()
   })
 
   it('imports, edits and removes upstream authors without losing parent metadata', () => {

@@ -565,9 +565,14 @@ Dataset attribution offers Creator, Upstream creator, and Publisher. Roles
 refer to the exact dataset version being described. An upstream creator is
 exported as `creator` on the immediate parent dataset under
 `prov:wasDerivedFrom`, never as creator of the current copy. A known publisher
-can be recorded without asserting who modified the data. Original/direct-source
-datasets require a Creator; copied or modified versions accept a Creator or
-Publisher and require their parent URL (and a change summary for derivatives).
+can be recorded without asserting who modified the data. Every described dataset
+must have at least one Creator, as required by Croissant 1.0; Publisher and
+Upstream creator cannot replace it. The form blocks adapter generation when a
+dataset has no named Creator, including imported publisher-only metadata. It
+preserves the imported roles and does not invent or promote a creator. Copied or
+modified versions also require their parent URL (and a change summary for
+derivatives). Backend validation independently checks the parsed dataset creator,
+including each embedded dataset, even when mlcroissant accepts its absence.
 
 Upload generation sends each attribution entry in `generation.creators` with
 an explicit `role` (`creator`, `upstream_creator`, or `publisher`) and supplies

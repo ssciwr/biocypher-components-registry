@@ -28,6 +28,19 @@ def validate_dataset(document: dict[str, Any]) -> ValidationResult:
             warnings=report.warnings,
         )
     ]
+    if report.has_creator is False:
+        checks.append(
+            ValidationCheck(
+                name="Croissant required properties",
+                is_valid=False,
+                errors=[
+                    (
+                        "Croissant 1.0 requires a creator for the described dataset. "
+                        "Publisher and upstream creator do not replace the dataset creator."
+                    )
+                ],
+            )
+        )
     return ValidationResult(
         is_valid=all(check.is_valid for check in checks),
         errors=[error for check in checks for error in check.errors],

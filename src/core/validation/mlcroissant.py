@@ -15,10 +15,11 @@ _VALIDATION_REPORT_PREFIX = "Found the following "
 
 @dataclass(frozen=True)
 class MLCroissantValidationReport:
-    """Exact blocking and advisory findings emitted by mlcroissant."""
+    """Provider findings and parsed creator presence for dataset standard checks."""
 
     errors: list[str]
     warnings: list[str]
+    has_creator: bool | None = None
 
 
 def validate_with_mlcroissant_report(
@@ -46,7 +47,12 @@ def validate_with_mlcroissant_report(
             [*context_warnings, *_parse_validation_warnings(str(exc))],
         )
     issue_warnings = sorted(dataset.metadata.ctx.issues.warnings)
-    return MLCroissantValidationReport([], [*context_warnings, *issue_warnings])
+    creators = getattr(dataset.metadata, "creators", None)
+    return MLCroissantValidationReport(
+        [],
+        [*context_warnings, *issue_warnings],
+        has_creator=bool(creators) if creators is not None else None,
+    )
 
 
 def validate_with_mlcroissant(document: dict[str, Any]) -> list[str]:
@@ -85,6 +91,21 @@ def _jsonld_dict_shape_errors(value: dict[str, Any], path: str) -> list[str]:
     errors.extend(_jsonld_id_errors(value, path))
     for key, item in value.items():
         if key != _JSONLD_CONTEXT_KEY:
+            if key in {
+                "creator",
+                "sc:creator",
+                "https://schema.org/creator",
+                "http://schema.org/creator",
+            } and (
+                item == {}
+                or isinstance(item, list)
+                and any(person == {} for person in item)
+            ):
+                # Empty creator nodes trigger recursive graph expansion in the
+                # provider. Reject this invalid shape before invoking it.
+                errors.append(
+                    f"{path}.{key}: Croissant requires a creator represented by a non-empty Person or Organization node."
+                )
             errors.extend(_jsonld_shape_errors(item, f"{path}.{key}"))
     return errors
 

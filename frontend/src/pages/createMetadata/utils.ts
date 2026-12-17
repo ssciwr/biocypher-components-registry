@@ -112,12 +112,11 @@ export function datasetAttributionError(dataset: DatasetDraft): string | null {
     if (named.some((person) => person.role === 'upstream_creator')) {
       return 'Choose a copy or derivative relationship to credit an Upstream creator.'
     }
-    return named.some((person) => (person.role ?? 'creator') === 'creator')
-      ? null : 'Add at least one dataset creator with the Creator role.'
   }
-  if (!named.some((person) => person.role !== 'upstream_creator')) {
-    return 'Add a Creator or Publisher for this dataset version.'
+  if (!named.some((person) => (person.role ?? 'creator') === 'creator')) {
+    return 'Croissant requires a dataset creator. Add at least one person or organization with the Creator role; Publisher and Upstream creator do not replace it.'
   }
+  if (relation === 'original') return null
   try {
     const url = new URL(dataset.sourceUrl.trim())
     if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('Unsupported protocol')

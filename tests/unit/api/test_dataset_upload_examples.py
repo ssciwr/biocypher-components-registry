@@ -101,7 +101,11 @@ def test_backend_independent_upload_examples(
     assert "examples" not in distribution
     assert not any("column examples" in warning.lower() for warning in warnings)
     validation = validate_dataset(document)
-    assert validation.is_valid, validation.errors
+    if with_upstream:
+        assert not validation.is_valid
+        assert any("requires a creator" in error for error in validation.errors)
+    else:
+        assert validation.is_valid, validation.errors
 
 
 @pytest.mark.parametrize(
