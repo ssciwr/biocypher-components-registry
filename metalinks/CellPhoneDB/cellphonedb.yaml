@@ -1,0 +1,781 @@
+adapter_info:
+  granularity: primary
+  name: CellPhoneDB BioCypher adapter
+  id: cellphonedb-biocypher-adapter
+  version: 0.1.0
+  version_basis: MetaLinks package version; no separately declared adapter release.
+  source_repository: https://github.com/biocypher/metalinks
+  software_license: GPL-3.0
+  keywords:
+  - BioCypher
+  - CellPhoneDB
+  - MetaLinks
+  - metabolite-receptor interactions
+  - HMDB
+  - UniProt
+  - gene-symbol mapping
+  description: |-
+    BioCypher adapter integrating curated CellPhoneDB metabolite–receptor interactions into MetaLinks. Reads the first workbook sheet, uses supplied HMDB accessions, resolves receptor gene symbols through pypath and uses a local fallback mapping. Emits protein interaction edges with source references and assigns activation to every edge.
+
+    License:
+    - MetaLinks software: GPL-3.0 per LICENSE; pyproject.toml declares MIT.
+    - CellPhoneDB software repository: MIT; coverage of this workbook is unverified.
+    - Workbook and fallback table: no verified data license.
+    - Runtime mapping sources and their data terms require verification.
+  adapter_creators:
+  - name: Elias Farr
+    creator_type: Person
+    affiliations:
+    - Heidelberg University Hospital
+    orcid: https://orcid.org/0000-0002-4441-6513
+    email: null
+    url: https://github.com/EliasFarr
+  active_dependencies:
+  - path: data/CellphoneDB/Cellphone_suptab4_curated.xlsx
+    format: XLSX
+    scope: Reads only novel_cellcell_interactions (first sheet). The reusable dataset metadata covers all three
+      workbook sheets.
+  - path: data/mapping_tables/missing_symbols.csv
+    format: CSV
+    scope: Fallback dictionary for empty pypath mapping results.
+  - resource: pypath gene-symbol-to-UniProt mapping
+    call: mapping.map_name(symbol, 'genesymbol', 'uniprot')
+    runtime_snapshot: null
+  implementation_evidence:
+  - https://github.com/biocypher/metalinks/blob/19979d9c468b3dd6e1b00e59862e94e00dc5c56e/metalinks/adapters/cellphone_metabolites_adapter.py
+  - https://github.com/biocypher/metalinks/blob/19979d9c468b3dd6e1b00e59862e94e00dc5c56e/create_knowledge_graph.py
+  - https://github.com/biocypher/metalinks/blob/19979d9c468b3dd6e1b00e59862e94e00dc5c56e/config/schema_config.yaml
+  - https://github.com/biocypher/metalinks/blob/19979d9c468b3dd6e1b00e59862e94e00dc5c56e/pyproject.toml
+  - https://github.com/biocypher/metalinks/blob/19979d9c468b3dd6e1b00e59862e94e00dc5c56e/LICENSE
+  behavior_notes:
+  - Lookup key is protein_name_b before the first underscore; this procedure does not establish that every
+    result is a valid HGNC gene symbol.
+  - All edges receive mode activation. Source references are split at semicolons without adding PMID prefixes.
+  - A multi-accession mapping set is reduced by set.pop without explicit ordering.
+  - test_mode is stored but does not limit get_edges.
+  - Constructor data_source=RECON and data_source_version=3D are stale copy-paste fields, not verified CellPhoneDB
+    provenance.
+  review_status: Adapter behavior and file inputs verified; workbook component provenance traced in workbook_provenance.md.
+    Earlier MetaLinks base version traced; original preparation, data license and runtime mapping snapshots remain unresolved.
+datasets_info:
+- id: curated_interactions
+  review_status: All sheets verified and registry Excel generation validated. Modified derivative established through
+    upstream and repository-history comparisons; earlier MetaLinks base identified. Original preparation and data license remain unresolved.
+  basic_dataset_info:
+    source_dataset_file_or_folder: data/CellphoneDB/Cellphone_suptab4_curated.xlsx
+    dataset_name: CellPhoneDB curated workbook (MetaLinks copy)
+    license: null
+    license_form_option: License unspecified
+    description: |-
+      Modified MetaLinks workbook containing 376 metabolite–receptor records, 187 complex records and 214 receptor–transcription-factor links. Two sheets match Supplementary Table 11 of Garcia-Alonso et al. (2022). All 147 JCranley-labelled interaction pairs and four annotation columns match CellPhoneDB data v5.0.0; HMDB accessions and some receptor names differ. Four blank headers receive generated names. The 2024 version retains 229 rows from the 2023 MetaLinks workbook and appends 147 rows. Earlier preparation remains unverified.
+
+      License:
+      - CellPhoneDB software repository: MIT; coverage of this workbook is unverified.
+      - MetaLinks workbook: no explicit data license verified.
+    source_relationship: Modified derivative
+    parent_dataset_url: null
+    changes_from_parent: >-
+      Retains all 229 interaction rows from the July 2023 MetaLinks workbook unchanged
+      and in the same order; appends 147 JCranley-labelled interaction rows matching
+      CellPhoneDB data v5.0.0 pairs and annotation fields. Adds populated columns J-L
+      and further content in I. The complex and receptor-TF sheets retain their
+      headers and cached values. Moves the workbook into data/CellphoneDB/.
+    source_relationship_note: >-
+      One workbook dataset with multiple identifiable upstream components. The
+      2023 MetaLinks workbook is a verified earlier version, not an established
+      definitive immediate parent or a resolution of external provenance. The
+      2022 supplementary workbook and v5.0.0 interaction CSV match portions of
+      this dataset; neither alone accounts for its complete preparation.
+    dataset_landing_page: https://github.com/biocypher/metalinks/tree/d8ec00164264348e89d9b249d03378cd625a5875/data/CellphoneDB
+    dataset_version: metalinks-d8ec00164264
+    dataset_version_basis: Constructed from first MetaLinks commit containing these bytes; not an official
+      CellPhoneDB release.
+    date_published: '2024-03-31'
+    date_published_basis: First repository commit containing this workbook, not an upstream release date.
+    citation: null
+    related_publication: 'Troulé K, et al. CellPhoneDB v5: inferring cell-cell communication from single-cell
+      multiomics data. arXiv:2311.04567 (2023). https://doi.org/10.48550/arXiv.2311.04567'
+    related_publication_note: Relevant project paper; not proof that this exact workbook is its supplementary
+      table.
+    license_evidence:
+      reviewed_on: '2026-12-17'
+      software_license_url: https://github.com/ventolab/CellphoneDB/blob/8de9635546e0344be8f4ffa2883b0db76e12f46c/LICENSE
+      software_scope: MIT notice applies to software and associated documentation; workbook coverage needs
+        separate evidence.
+      data_repository: https://github.com/ventolab/cellphonedb-data
+      data_repository_observation: No LICENSE or XLSX file found in the recursively listed master tree during
+        review; this does not prove that no data license exists elsewhere.
+  dataset_creators:
+  - name: Elias Farr
+    creator_type: Person
+    affiliations:
+    - Heidelberg University Hospital
+    orcid: https://orcid.org/0000-0002-4441-6513
+    email: null
+    url: https://github.com/EliasFarr
+    role: Creator
+    attribution_note: Supported for this curated version by the authored update, workbook lastModifiedBy,
+      48 Efarr-labelled rows and the MetaLinks paper’s explicit E.F. data-curation credit.
+  - name: Luz Garcia-Alonso
+    creator_type: Person
+    role: Upstream creator
+    source_dataset: CellPhoneDB v4 and CellSign, Supplementary Table 11
+    attribution_basis: Credited author of the publication supplying Table 11; does not establish individual worksheet-curation
+      duties.
+    evidence_url: https://pubmed.ncbi.nlm.nih.gov/35794482/
+    affiliations:
+    - Wellcome Sanger Institute
+    affiliation_basis: Affiliation at publication in 2022, verified in PubMed.
+    orcid: null
+    email: null
+    url: null
+    identifier_evidence_url: null
+  - name: Valentina Lorenzi
+    creator_type: Person
+    role: Upstream creator
+    source_dataset: CellPhoneDB v4 and CellSign, Supplementary Table 11
+    attribution_basis: Credited author of the publication supplying Table 11; does not establish individual worksheet-curation
+      duties.
+    evidence_url: https://pubmed.ncbi.nlm.nih.gov/35794482/
+    affiliations:
+    - Wellcome Sanger Institute
+    affiliation_basis: Affiliation at publication in 2022, verified in PubMed.
+    orcid: https://orcid.org/0000-0002-3111-4006
+    email: null
+    url: https://orcid.org/0000-0002-3111-4006
+    identifier_evidence_url: https://api.crossref.org/works/10.1038/s41586-022-04918-4
+  - name: Cecilia Icoresi Mazzeo
+    creator_type: Person
+    role: Upstream creator
+    source_dataset: CellPhoneDB v4 and CellSign, Supplementary Table 11
+    attribution_basis: Credited author of the publication supplying Table 11; does not establish individual worksheet-curation
+      duties.
+    evidence_url: https://pubmed.ncbi.nlm.nih.gov/35794482/
+    affiliations:
+    - Wellcome Sanger Institute
+    affiliation_basis: Affiliation at publication in 2022, verified in PubMed.
+    orcid: null
+    email: null
+    url: null
+    identifier_evidence_url: null
+  - name: João Pedro Alves-Lopes
+    creator_type: Person
+    role: Upstream creator
+    source_dataset: CellPhoneDB v4 and CellSign, Supplementary Table 11
+    attribution_basis: Credited author of the publication supplying Table 11; does not establish individual worksheet-curation
+      duties.
+    evidence_url: https://pubmed.ncbi.nlm.nih.gov/35794482/
+    affiliations:
+    - Gurdon Institute, University of Cambridge
+    - Physiology, Development and Neuroscience Department, University of Cambridge
+    affiliation_basis: Affiliation at publication in 2022, verified in PubMed.
+    orcid: null
+    email: null
+    url: null
+    identifier_evidence_url: null
+  - name: Kenny Roberts
+    creator_type: Person
+    role: Upstream creator
+    source_dataset: CellPhoneDB v4 and CellSign, Supplementary Table 11
+    attribution_basis: Credited author of the publication supplying Table 11; does not establish individual worksheet-curation
+      duties.
+    evidence_url: https://pubmed.ncbi.nlm.nih.gov/35794482/
+    affiliations:
+    - Wellcome Sanger Institute
+    affiliation_basis: Affiliation at publication in 2022, verified in PubMed.
+    orcid: https://orcid.org/0000-0001-6155-0821
+    email: null
+    url: https://orcid.org/0000-0001-6155-0821
+    identifier_evidence_url: https://api.crossref.org/works/10.1038/s41586-022-04918-4
+  - name: Carmen Sancho-Serra
+    creator_type: Person
+    role: Upstream creator
+    source_dataset: CellPhoneDB v4 and CellSign, Supplementary Table 11
+    attribution_basis: Credited author of the publication supplying Table 11; does not establish individual worksheet-curation
+      duties.
+    evidence_url: https://pubmed.ncbi.nlm.nih.gov/35794482/
+    affiliations:
+    - Wellcome Sanger Institute
+    affiliation_basis: Affiliation at publication in 2022, verified in PubMed.
+    orcid: null
+    email: null
+    url: null
+    identifier_evidence_url: null
+  - name: Justin Engelbert
+    creator_type: Person
+    role: Upstream creator
+    source_dataset: CellPhoneDB v4 and CellSign, Supplementary Table 11
+    attribution_basis: Credited author of the publication supplying Table 11; does not establish individual worksheet-curation
+      duties.
+    evidence_url: https://pubmed.ncbi.nlm.nih.gov/35794482/
+    affiliations:
+    - Biosciences Institute, Newcastle University
+    affiliation_basis: Affiliation at publication in 2022, verified in PubMed.
+    orcid: null
+    email: null
+    url: null
+    identifier_evidence_url: null
+  - name: Magda Marečková
+    creator_type: Person
+    role: Upstream creator
+    source_dataset: CellPhoneDB v4 and CellSign, Supplementary Table 11
+    attribution_basis: Credited author of the publication supplying Table 11; does not establish individual worksheet-curation
+      duties.
+    evidence_url: https://pubmed.ncbi.nlm.nih.gov/35794482/
+    affiliations:
+    - Wellcome Sanger Institute
+    - Nuffield Department of Women’s and Reproductive Health, University of Oxford
+    affiliation_basis: Affiliation at publication in 2022, verified in PubMed.
+    orcid: https://orcid.org/0000-0002-4897-5013
+    email: null
+    url: https://orcid.org/0000-0002-4897-5013
+    identifier_evidence_url: https://api.crossref.org/works/10.1038/s41586-022-04918-4
+  - name: Wolfram H. Gruhn
+    creator_type: Person
+    role: Upstream creator
+    source_dataset: CellPhoneDB v4 and CellSign, Supplementary Table 11
+    attribution_basis: Credited author of the publication supplying Table 11; does not establish individual worksheet-curation
+      duties.
+    evidence_url: https://pubmed.ncbi.nlm.nih.gov/35794482/
+    affiliations:
+    - Gurdon Institute, University of Cambridge
+    - Physiology, Development and Neuroscience Department, University of Cambridge
+    affiliation_basis: Affiliation at publication in 2022, verified in PubMed.
+    orcid: https://orcid.org/0000-0001-6072-1916
+    email: null
+    url: https://orcid.org/0000-0001-6072-1916
+    identifier_evidence_url: https://api.crossref.org/works/10.1038/s41586-022-04918-4
+  - name: Rachel A. Botting
+    creator_type: Person
+    role: Upstream creator
+    source_dataset: CellPhoneDB v4 and CellSign, Supplementary Table 11
+    attribution_basis: Credited author of the publication supplying Table 11; does not establish individual worksheet-curation
+      duties.
+    evidence_url: https://pubmed.ncbi.nlm.nih.gov/35794482/
+    affiliations:
+    - Biosciences Institute, Newcastle University
+    affiliation_basis: Affiliation at publication in 2022, verified in PubMed.
+    orcid: https://orcid.org/0000-0001-9595-4605
+    email: null
+    url: https://orcid.org/0000-0001-9595-4605
+    identifier_evidence_url: https://api.crossref.org/works/10.1038/s41586-022-04918-4
+  - name: Tong Li
+    creator_type: Person
+    role: Upstream creator
+    source_dataset: CellPhoneDB v4 and CellSign, Supplementary Table 11
+    attribution_basis: Credited author of the publication supplying Table 11; does not establish individual worksheet-curation
+      duties.
+    evidence_url: https://pubmed.ncbi.nlm.nih.gov/35794482/
+    affiliations:
+    - Wellcome Sanger Institute
+    affiliation_basis: Affiliation at publication in 2022, verified in PubMed.
+    orcid: https://orcid.org/0000-0002-8240-4476
+    email: null
+    url: https://orcid.org/0000-0002-8240-4476
+    identifier_evidence_url: https://api.crossref.org/works/10.1038/s41586-022-04918-4
+  - name: Berta Crespo
+    creator_type: Person
+    role: Upstream creator
+    source_dataset: CellPhoneDB v4 and CellSign, Supplementary Table 11
+    attribution_basis: Credited author of the publication supplying Table 11; does not establish individual worksheet-curation
+      duties.
+    evidence_url: https://pubmed.ncbi.nlm.nih.gov/35794482/
+    affiliations:
+    - Great Ormond Street Institute of Child Health, University College London
+    affiliation_basis: Affiliation at publication in 2022, verified in PubMed.
+    orcid: https://orcid.org/0000-0003-0006-009X
+    email: null
+    url: https://orcid.org/0000-0003-0006-009X
+    identifier_evidence_url: https://api.crossref.org/works/10.1038/s41586-022-04918-4
+  - name: Stijn van Dongen
+    creator_type: Person
+    role: Upstream creator
+    source_dataset: CellPhoneDB v4 and CellSign, Supplementary Table 11
+    attribution_basis: Credited author of the publication supplying Table 11; does not establish individual worksheet-curation
+      duties.
+    evidence_url: https://pubmed.ncbi.nlm.nih.gov/35794482/
+    affiliations:
+    - Wellcome Sanger Institute
+    affiliation_basis: Affiliation at publication in 2022, verified in PubMed.
+    orcid: null
+    email: null
+    url: null
+    identifier_evidence_url: null
+  - name: Vladimir Yu Kiselev
+    creator_type: Person
+    role: Upstream creator
+    source_dataset: CellPhoneDB v4 and CellSign, Supplementary Table 11
+    attribution_basis: Credited author of the publication supplying Table 11; does not establish individual worksheet-curation
+      duties.
+    evidence_url: https://pubmed.ncbi.nlm.nih.gov/35794482/
+    affiliations:
+    - Wellcome Sanger Institute
+    affiliation_basis: Affiliation at publication in 2022, verified in PubMed.
+    orcid: null
+    email: null
+    url: null
+    identifier_evidence_url: null
+  - name: Elena Prigmore
+    creator_type: Person
+    role: Upstream creator
+    source_dataset: CellPhoneDB v4 and CellSign, Supplementary Table 11
+    attribution_basis: Credited author of the publication supplying Table 11; does not establish individual worksheet-curation
+      duties.
+    evidence_url: https://pubmed.ncbi.nlm.nih.gov/35794482/
+    affiliations:
+    - Wellcome Sanger Institute
+    affiliation_basis: Affiliation at publication in 2022, verified in PubMed.
+    orcid: https://orcid.org/0000-0001-8870-0316
+    email: null
+    url: https://orcid.org/0000-0001-8870-0316
+    identifier_evidence_url: https://api.crossref.org/works/10.1038/s41586-022-04918-4
+  - name: Mary Herbert
+    creator_type: Person
+    role: Upstream creator
+    source_dataset: CellPhoneDB v4 and CellSign, Supplementary Table 11
+    attribution_basis: Credited author of the publication supplying Table 11; does not establish individual worksheet-curation
+      duties.
+    evidence_url: https://pubmed.ncbi.nlm.nih.gov/35794482/
+    affiliations:
+    - Biosciences Institute, Newcastle University
+    affiliation_basis: Affiliation at publication in 2022, verified in PubMed.
+    orcid: null
+    email: null
+    url: null
+    identifier_evidence_url: null
+  - name: Ashley Moffett
+    creator_type: Person
+    role: Upstream creator
+    source_dataset: CellPhoneDB v4 and CellSign, Supplementary Table 11
+    attribution_basis: Credited author of the publication supplying Table 11; does not establish individual worksheet-curation
+      duties.
+    evidence_url: https://pubmed.ncbi.nlm.nih.gov/35794482/
+    affiliations:
+    - Centre for Trophoblast Research, Department of Pathology, University of Cambridge
+    affiliation_basis: Affiliation at publication in 2022, verified in PubMed.
+    orcid: https://orcid.org/0000-0002-8388-9073
+    email: null
+    url: https://orcid.org/0000-0002-8388-9073
+    identifier_evidence_url: https://api.crossref.org/works/10.1038/s41586-022-04918-4
+  - name: Alain Chédotal
+    creator_type: Person
+    role: Upstream creator
+    source_dataset: CellPhoneDB v4 and CellSign, Supplementary Table 11
+    attribution_basis: Credited author of the publication supplying Table 11; does not establish individual worksheet-curation
+      duties.
+    evidence_url: https://pubmed.ncbi.nlm.nih.gov/35794482/
+    affiliations:
+    - Sorbonne Université, INSERM, CNRS, Institut de la Vision
+    affiliation_basis: Affiliation at publication in 2022, verified in PubMed.
+    orcid: https://orcid.org/0000-0001-7577-3794
+    email: null
+    url: https://orcid.org/0000-0001-7577-3794
+    identifier_evidence_url: https://api.crossref.org/works/10.1038/s41586-022-04918-4
+  - name: Omer Ali Bayraktar
+    creator_type: Person
+    role: Upstream creator
+    source_dataset: CellPhoneDB v4 and CellSign, Supplementary Table 11
+    attribution_basis: Credited author of the publication supplying Table 11; does not establish individual worksheet-curation
+      duties.
+    evidence_url: https://pubmed.ncbi.nlm.nih.gov/35794482/
+    affiliations:
+    - Wellcome Sanger Institute
+    affiliation_basis: Affiliation at publication in 2022, verified in PubMed.
+    orcid: https://orcid.org/0000-0001-6055-277X
+    email: null
+    url: https://orcid.org/0000-0001-6055-277X
+    identifier_evidence_url: https://api.crossref.org/works/10.1038/s41586-022-04918-4
+  - name: Azim Surani
+    creator_type: Person
+    role: Upstream creator
+    source_dataset: CellPhoneDB v4 and CellSign, Supplementary Table 11
+    attribution_basis: Credited author of the publication supplying Table 11; does not establish individual worksheet-curation
+      duties.
+    evidence_url: https://pubmed.ncbi.nlm.nih.gov/35794482/
+    affiliations:
+    - Gurdon Institute, University of Cambridge
+    - Physiology, Development and Neuroscience Department, University of Cambridge
+    - Wellcome-MRC Cambridge Stem Cell Institute
+    affiliation_basis: Affiliation at publication in 2022, verified in PubMed.
+    orcid: null
+    email: null
+    url: null
+    identifier_evidence_url: null
+  - name: Muzlifah Haniffa
+    creator_type: Person
+    role: Upstream creator
+    source_dataset: CellPhoneDB v4 and CellSign, Supplementary Table 11
+    attribution_basis: Credited author of the publication supplying Table 11; does not establish individual worksheet-curation
+      duties.
+    evidence_url: https://pubmed.ncbi.nlm.nih.gov/35794482/
+    affiliations:
+    - Wellcome Sanger Institute
+    - Biosciences Institute, Newcastle University
+    affiliation_basis: Affiliation at publication in 2022, verified in PubMed.
+    orcid: null
+    email: null
+    url: null
+    identifier_evidence_url: null
+  - name: Roser Vento-Tormo
+    creator_type: Person
+    role: Upstream creator
+    source_dataset: CellPhoneDB v4 and CellSign, Supplementary Table 11
+    attribution_basis: Credited author of the publication supplying Table 11; does not establish individual worksheet-curation
+      duties.
+    evidence_url: https://pubmed.ncbi.nlm.nih.gov/35794482/
+    affiliations:
+    - Wellcome Sanger Institute
+    affiliation_basis: Affiliation at publication in 2022, verified in PubMed.
+    orcid: https://orcid.org/0000-0002-9870-8474
+    email: rv4@sanger.ac.uk
+    url: https://orcid.org/0000-0002-9870-8474
+    identifier_evidence_url: https://api.crossref.org/works/10.1038/s41586-022-04918-4
+  creator_gap: Complete historical preparation and original sources of all individual records remain unresolved.
+    Combined curation evidence supports Elias Farr as Creator of this MetaLinks version; Table 11 authors remain upstream.
+  distribution_metadata:
+    filename: Cellphone_suptab4_curated.xlsx
+    encoding_format: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+    content_url: https://raw.githubusercontent.com/biocypher/metalinks/d8ec00164264348e89d9b249d03378cd625a5875/data/CellphoneDB/Cellphone_suptab4_curated.xlsx
+    sha256: 9b7e26d05518c2f336acfb79a7db9647cd34bc7886345a65fd55150767e8dea0
+    byte_count: 229248
+    data_quality_notes:
+    - No exact duplicate records among the 376 rows returned by pandas. All rows have HMDB accessions and nonblank
+      protein_name_b values.
+    - Stored first-sheet dimensions include 37 columns; M–AK are empty. Pandas returns 12 columns, including
+      four unnamed columns with data.
+    - The four unnamed columns contain 148, 147, 147 and 147 nonblank values; none is entirely empty.
+    - All rows have actual Excel Boolean is_ppi=false; this is not inferred from blanks.
+    - Every column, including notes, contributes to the adapter row hash after processing.
+    worksheets:
+    - name: novel_cellcell_interactions
+      record_count: 376
+      field_count: 12
+      record_count_basis: Complete pandas worksheet parse; styling-only trailing rows and columns are not records
+        or fields.
+      fields:
+      - name: partner_a
+        description: CellPhoneDB ligand partner label, including an enzyme-based proxy where supplied.
+        example: 12-oxo-Leukotriene B4_byPTGR1
+        non_empty_rows: 376
+      - name: partner_b
+        description: CellPhoneDB receptor partner identifier; retain the exact identifier text.
+        example: Q15722
+        non_empty_rows: 376
+      - name: Chebi/HMDB_name_a
+        description: HMDB accession supplied in the prepared workbook; all observed values begin HMDB.
+        example: HMDB0004234
+        non_empty_rows: 376
+      - name: protein_name_b
+        description: Receptor protein name supplied in the workbook.
+        example: LTB4R_HUMAN
+        non_empty_rows: 376
+      - name: annotation_strategy
+        description: Source annotation strategy; curated in every consumed row.
+        example: curated
+        non_empty_rows: 376
+      - name: source
+        description: Source references or database labels, separated by semicolons.
+        example: HMRbase;uniprot;reactome
+        non_empty_rows: 376
+      - name: is_ppi
+        description: Protein–protein interaction flag; the Excel Boolean is false in all 376 consumed rows.
+        example: false
+        non_empty_rows: 376
+      - name: curator
+        description: Curator code supplied in this workbook. Codes do not establish authorship of the entire
+          prepared version.
+        example: LGarciaAlonso
+        non_empty_rows: 376
+      - name: 'Unnamed: 8'
+        description: Unlabelled spreadsheet column I containing free-text notes or annotations; pandas generates
+          this field name.
+        example: attention!!! more THRAn one protein per metbaolite
+        non_empty_rows: 148
+        name_origin: pandas-generated label for blank spreadsheet header
+        source_column: I
+      - name: 'Unnamed: 9'
+        description: Unlabelled spreadsheet column J containing additional interaction annotations; pandas
+          generates this field name.
+        example: NT5E+SLC29A1-ADORA1
+        non_empty_rows: 147
+        name_origin: pandas-generated label for blank spreadsheet header
+        source_column: J
+      - name: 'Unnamed: 10'
+        description: Unlabelled spreadsheet column K containing pathway or signaling descriptions; pandas generates
+          this field name.
+        example: Signaling by Adenosine
+        non_empty_rows: 147
+        name_origin: pandas-generated label for blank spreadsheet header
+        source_column: K
+      - name: 'Unnamed: 11'
+        description: Unlabelled spreadsheet column L containing interaction-class labels; pandas generates
+          this field name.
+        example: Ligand-Receptor
+        non_empty_rows: 147
+        name_origin: pandas-generated label for blank spreadsheet header
+        source_column: L
+    - name: novel_complexes
+      record_count: 187
+      field_count: 24
+      record_count_basis: Complete pandas worksheet parse; styling-only trailing rows and columns are not records
+        or fields.
+      fields:
+      - name: complex_name
+        description: CellPhoneDB complex label, including enzyme-based non-protein ligand proxies where supplied.
+        example: 12oxoLeukotrieneB4_byPTGR1
+        non_empty_rows: 187
+      - name: uniprot_1
+        description: UniProt accession for complex component 1, when supplied.
+        example: Q14914
+        non_empty_rows: 187
+      - name: uniprot_2
+        description: UniProt accession for complex component 2, when supplied.
+        example: Q16873
+        non_empty_rows: 137
+      - name: uniprot_3
+        description: UniProt accession for complex component 3, when supplied.
+        example: P20292
+        non_empty_rows: 27
+      - name: uniprot_4
+        description: UniProt accession for complex component 4, when supplied.
+        example: P49768
+        non_empty_rows: 5
+      - name: transmembrane
+        description: Source Boolean annotation for transmembrane status.
+        example: false
+        non_empty_rows: 187
+      - name: peripheral
+        description: Source Boolean annotation for peripheral membrane status.
+        example: false
+        non_empty_rows: 187
+      - name: secreted
+        description: Source Boolean annotation for secreted status.
+        example: true
+        non_empty_rows: 187
+      - name: secreted_desc
+        description: Source secreted annotation or identifier; observed values include text and Excel Booleans.
+        example: CHEBI:27814
+        non_empty_rows: 67
+      - name: secreted_highlight
+        description: Source Boolean secreted-highlight annotation.
+        example: true
+        non_empty_rows: 187
+      - name: receptor
+        description: Source Boolean annotation for receptor status.
+        example: false
+        non_empty_rows: 187
+      - name: receptor_desc
+        description: Source description qualifying the receptor annotation.
+        example: TGFBeta_receptor_add
+        non_empty_rows: 14
+      - name: integrin
+        description: Source Boolean annotation for integrin status.
+        example: false
+        non_empty_rows: 187
+      - name: other
+        description: Source Boolean annotation for another functional category.
+        example: true
+        non_empty_rows: 187
+      - name: other_desc
+        description: Description of another functional category, such as biosynthesis_enzyme.
+        example: biosynthesis_enzyme
+        non_empty_rows: 61
+      - name: pdb_id
+        description: Protein Data Bank identifier supplied for the complex, when present.
+        example: 3ml4
+        non_empty_rows: 2
+      - name: pdb_structure
+        description: Source PDB-structure annotation; observed values include Booleans and one text value.
+        example: false
+        non_empty_rows: 187
+      - name: stoichiometry
+        description: Source complex stoichiometry text; some values use semicolon-separated component labels.
+        example: DOK7;DOK7;MUSK;MUSK
+        non_empty_rows: 2
+      - name: comments_complex
+        description: Free-text complex comments or source references; some entries use semicolons.
+        example: uniprot;PMID:10896656;PMID:11360992
+        non_empty_rows: 48
+      - name: reactome_reaction
+        description: Reactome reaction identifier or semicolon-separated identifiers, when supplied.
+        example: R-HSA-2161567
+        non_empty_rows: 46
+      - name: reactome_complex
+        description: Reactome complex identifier or identifiers, when supplied.
+        example: R-HSA-426032
+        non_empty_rows: 41
+      - name: complexPortal_complex
+        description: Complex Portal identifier supplied for the complex.
+        example: CPX_2176
+        non_empty_rows: 4
+      - name: rhea_reaction
+        description: Rhea reaction identifier or identifiers, when supplied.
+        example: RHEA:50609
+        non_empty_rows: 45
+      - name: curator
+        description: Curator code supplied for this row; not proof of authorship of the entire workbook.
+        example: LGarciaAlonso
+        non_empty_rows: 187
+    - name: CellSign_receptor_TF_links
+      record_count: 214
+      field_count: 8
+      record_count_basis: Complete pandas worksheet parse; styling-only trailing rows and columns are not records
+        or fields.
+      fields:
+      - name: partner_a
+        description: Source identifier or complex label for partner A in the receptor-to-transcription-factor
+          table.
+        example: ACVL1_ACVR2A
+        non_empty_rows: 152
+      - name: protein_name_a
+        description: Protein name supplied for partner A, when present.
+        example: AGTR1_HUMAN
+        non_empty_rows: 44
+      - name: receptor_symbol_a
+        description: Source receptor symbol or complex label.
+        example: ACVL1_ACVR2A
+        non_empty_rows: 214
+      - name: partner_b
+        description: Source identifier for partner B, when present.
+        example: P19838
+        non_empty_rows: 2
+      - name: protein_name_b
+        description: Protein name supplied for partner B, when present.
+        example: NFKB1_HUMAN
+        non_empty_rows: 2
+      - name: TF_symbol_a
+        description: Transcription-factor symbol linked to the receptor.
+        example: SMAD1
+        non_empty_rows: 214
+      - name: Effect
+        description: Source numeric effect annotation; preserve the observed value without assigning an undocumented
+          meaning.
+        example: 1
+        non_empty_rows: 214
+      - name: Source
+        description: Supporting database labels or references, sometimes separated by semicolons.
+        example: Uniprot;PMID:25136781
+        non_empty_rows: 198
+    metadata_scope: Entire original workbook. Sheet usage belongs to the adapter dependency record and does
+      not limit this dataset inventory.
+    baker_review:
+      reviewed_on: '2026-12-17'
+      version: 0.8.0
+      described_sheets:
+      - novel_complexes
+      - CellSign_receptor_TF_links
+      unresolved_sheets:
+      - novel_cellcell_interactions
+      reason: Baker reports wider data rows than the header names and skips the first sheet. Four populated
+        source columns have blank headers. Do not treat the resulting two-sheet metadata as complete.
+  source_comparison:
+    checked_on: '2026-12-17'
+    pinned_metalinks_revision: d8ec00164264348e89d9b249d03378cd625a5875
+    byte_identical_to_first_repository_copy: true
+    parent_compared: false
+    earlier_repository_version_compared: true
+    earlier_base_revision: 616f2c68bd276119cc4398ed4fb8a0f90e392e1a
+    earlier_base_sha256: aaf04789746b281572fb804a4dfb5dc773b1e9867a94707cd0696ce09c4b607d
+    upstream_components_compared: true
+    provenance_report: workbook_provenance.md
+    verified_relationship: Modified derivative
+  workbook_properties:
+    lastModifiedBy: Elias Farr
+    modified: '2024-03-31T20:04:42Z'
+    creator: null
+    created: null
+    evidence: docProps/core.xml; openpyxl supplies a runtime creation default when none is stored, so its synthesized
+      date is not provenance.
+  open_questions:
+  - Trace the original preparation of the 2023 MetaLinks base workbook, including HMDB assignments.
+  - Reconstruct the historical preparation sequence; observed content changes are documented in workbook_provenance.md.
+  - Verify data licensing separately from software MIT terms.
+  - Identify preparation authorship and the HMDB assignment procedure.
+  - Preserve all three sheets when generating dataset metadata. Registry header confirmation now resolves the first
+    sheet with column_9 through column_12; pandas-generated names above describe the earlier inventory.
+- id: missing_symbols
+  review_status: Creator attribution for the current Git version is supported by authored curation changes and
+    publication credit. Exact table data license and original mapping sources remain unresolved.
+  basic_dataset_info:
+    source_dataset_file_or_folder: data/mapping_tables/missing_symbols.csv
+    dataset_name: Fallback gene-symbol-to-UniProt mappings
+    license: null
+    license_form_option: License unspecified
+    description: |-
+      Fallback table used by CellPhoneDB when pypath returns no accession. Contains 209 records and two columns, with 171 distinct gene symbols, 35 exact duplicate records, three symbols with conflicting accessions and two accessions with leading spaces. A dictionary keeps the last row for each symbol. Elias Farr authored curation changes to this checked-in version. Original sources of individual mappings remain undocumented.
+
+      License:
+      - Mapping table: no explicit data license verified.
+      - MetaLinks software licenses do not establish this table’s data terms.
+    source_relationship: Original
+    source_relationship_note: Direct use of the MetaLinks-published table; metadata extraction does not create
+      a new copy or transform the CSV. Earlier mapping origins remain undocumented.
+    parent_dataset_url: null
+    changes_from_parent: null
+    dataset_version: a34441e14e118bd6de95795481478cef6c902461
+    dataset_version_basis: Git revision for this exact table; not an upstream database release.
+    date_published: '2024-04-15'
+    date_published_basis: Commit date for the current table version, not its first introduction.
+    citation: null
+  dataset_creators:
+  - name: Elias Farr
+    creator_type: Person
+    affiliations:
+    - Heidelberg University Hospital
+    orcid: https://orcid.org/0000-0002-4441-6513
+    email: null
+    url: https://github.com/EliasFarr
+    role: Creator
+    attribution_note: Authored the table introduction, additions and three assignment edits. The project paper
+      explicitly credits E.F. with data curation. Credit applies to this curated Git version, not all original mappings.
+  creator_gap: Original sources and original authors of individual mappings remain undocumented; this does not negate
+    the supported Creator credit for the checked-in curated version.
+  attribution_evidence: missing_symbols_provenance.md
+  existing_metadata:
+    path: metalinks/metadata/neuronchat_croissant.jsonld
+    dataset_name: Fallback gene-symbol-to-UniProt mappings
+    same_sha256: a5a05d6e272a8c65f2f4c9d7ad6f33ab9a0d186ee47fef0367acadd2c3ff49a9
+    reusable_after_review: true
+    review_needed:
+    - Creator credit for Elias Farr is now supported for the curated Git version; retain the documented attribution basis.
+    - Use License unspecified and add a License section.
+    - Record duplicate/conflicting symbols and preserve whitespace.
+  distribution_metadata:
+    filename: missing_symbols.csv
+    encoding_format: text/csv
+    content_url: https://raw.githubusercontent.com/biocypher/metalinks/a34441e14e118bd6de95795481478cef6c902461/data/mapping_tables/missing_symbols.csv
+    sha256: a5a05d6e272a8c65f2f4c9d7ad6f33ab9a0d186ee47fef0367acadd2c3ff49a9
+    record_count: 209
+    field_count: 2
+    fields:
+    - name: symbol
+      description: Gene-symbol lookup key; repeated in some rows.
+      example: CHRNA1
+      non_empty_rows: 209
+    - name: uniprot
+      description: Fallback UniProt accession as supplied; two values retain leading spaces.
+      example: P02708
+      non_empty_rows: 209
+    data_quality_notes:
+    - 171 distinct symbols; 35 exact duplicate records.
+    - 'Conflicting accessions: HTR3C (Q8WXA8, Q9UGM2), HTR3D (Q70Z44, Q9Y271), HTR3E (A5X5Y0, Q9Y272). The
+      last row wins.'
+    - 'Leading spaces: VDR accession " P11473" and NR1H2 accession " Q13133". The adapter does not explicitly
+      trim them.'
+programmatic_sources:
+- id: pypath_gene_symbol_mapping
+  active_call: mapping.map_name(symbol, 'genesymbol', 'uniprot')
+  distinct_lookup_keys: 184
+  package_declaration: pypath-omnipath from https://github.com/dbdimitrov/pypath.git, branch metalinks
+  source_snapshot: null
+  inspected_library_urls:
+  - https://raw.githubusercontent.com/dbdimitrov/pypath/metalinks/pypath/utils/mapping.py
+  - https://raw.githubusercontent.com/dbdimitrov/pypath/metalinks/pypath/internals/maps.py
+  resolution_note: The mutable branch declares packaged-file and UniProt mappings. The actual route, installed
+    revision, organism settings and cache are not established. Do not list every configured alternative as
+    an active data source.
+  open_questions:
+  - Capture the installed pypath revision, selected mapping route, organism and table/cache snapshots with
+    hashes.
+  - Record all candidate accessions per symbol before unordered set.pop selection.
+  - Verify the data terms of the source actually used.
