@@ -1,4 +1,14 @@
 import type { DatasetSourceSelection } from './types'
+import type { TextFormat } from './tabularText'
+
+export function setSourceTextFormat(selection: DatasetSourceSelection, index: number, format?: TextFormat): DatasetSourceSelection {
+  return {
+    ...selection,
+    entries: selection.entries.map((entry, entryIndex) => entryIndex === index
+      ? { ...entry, txtOverride: format, txtInspection: undefined }
+      : entry),
+  }
+}
 
 export function includedSourceEntries(selection: DatasetSourceSelection) {
   return selection.entries.filter((entry) => !entry.excluded)

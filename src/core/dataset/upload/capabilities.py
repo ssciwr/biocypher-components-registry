@@ -55,6 +55,10 @@ def validate_capability(
 
 def validate_entry_capability(entry: UploadInventoryEntry) -> None:
     """Validate the capability tuple declared for one inventory entry."""
+    if entry.relative_path.lower().endswith(".txt.gz"):
+        raise ValueError("Compressed TXT uploads are not supported.")
+    if entry.relative_path.lower().endswith(".txt") and entry.compression is not None:
+        raise ValueError("Compressed TXT uploads are not supported.")
     validate_capability(
         logical_format=entry.logical_format,
         artifact_mode=entry.artifact_mode,

@@ -11,12 +11,14 @@ import type {
   SelectOption,
 } from './types'
 import { citationTextFromBibtexFile } from './citation'
-import { includedSourceEntries, selectionFromFile, selectionFromFolderFiles, setSourceEntryIncluded } from './datasetSourceSelection'
+import { includedSourceEntries, selectionFromFile, selectionFromFolderFiles, setSourceEntryIncluded, setSourceTextFormat } from './datasetSourceSelection'
 import { fieldDataTypeOptions } from './fieldDataTypes'
+import { inspectTextInWorker } from './inspectTabularText'
+import type { TextFormat } from './tabularText'
 
 type TextInputProps = Readonly<{
   fillHeight?: boolean
-  helpText?: string
+  helpText?: string | readonly string[]
   inputType?: 'date' | 'text'
   label: string
   maxLength?: number
@@ -39,7 +41,7 @@ type FileInputProps = Readonly<{
 }>
 
 type SelectInputProps<TValue extends string> = Readonly<{
-  helpText?: string
+  helpText?: string | readonly string[]
   label: string
   onChange: (value: TValue) => void
   options: ReadonlyArray<SelectOption<TValue>>
@@ -94,7 +96,7 @@ type DatasetDetailsEditorProps = Readonly<{
 }>
 
 type LicenseSelectInputProps = Readonly<{
-  helpText?: string
+  helpText?: string | readonly string[]
   label?: string
   licenseOptions: SelectOption[]
   onChange: (value: string) => void
@@ -109,6 +111,7 @@ const creatorTypeOptions: ReadonlyArray<SelectOption<CreatorType>> = [
 ]
 const datasetRoleOptions: ReadonlyArray<SelectOption<DatasetCreatorRole>> = [
   { label: 'Creator', value: 'creator' },
+  { label: 'Upstream creator', value: 'upstream_creator' },
   { label: 'Publisher', value: 'publisher' },
 ]
 const sourceRelationOptions: ReadonlyArray<SelectOption<DatasetSourceRelation>> = [
@@ -125,7 +128,11 @@ function DatasetProvenanceFields({
   return (
     <div className="grid gap-4 rounded-xl border border-slate-200 bg-white p-4">
       <SelectInput
-        helpText="Identify whether this file is the source, a verified exact copy, or a changed version."
+        helpText={[
+          'Original: your adapter uses the dataset published by its provider.',
+          'Unmodified copy: you publish the same data in your own repository or download location.',
+          'Modified derivative: you publish a changed version, for example after splitting rows or removing columns.',
+        ]}
         label="Source relationship"
         onChange={(value) => onChange('sourceRelation', value)}
         options={sourceRelationOptions}
@@ -133,7 +140,10 @@ function DatasetProvenanceFields({
       />
       {relation !== 'original' ? (
         <TextInput
-          helpText="Link to the immediate source dataset or file, preferably at a pinned revision."
+          helpText={[
+            'Link the immediate source, preferably at a pinned revision.',
+            'Its authors are Upstream creators. Credit earlier sources through provenance and citations.',
+          ]}
           label="Parent dataset URL"
           maxLength={500}
           onChange={(value) => onChange('sourceUrl', value)}
@@ -143,7 +153,10 @@ function DatasetProvenanceFields({
       ) : null}
       {relation === 'modified' ? (
         <TextArea
-          helpText="Describe the changes made to the parent dataset."
+          helpText={[
+            'Describe changes to values, rows or columns, including cleaning and identifier splitting.',
+            'Name the modifier only when known. Publishing or committing alone does not prove authorship.',
+          ]}
           label="Changes from parent"
           maxLength={500}
           onChange={(value) => onChange('changeSummary', value)}
@@ -164,7 +177,7 @@ export const datasetMetadataSectionId = 'dataset-metadata-section'
  *  and is beginning not to make sense.
  */
 
-function HelpTooltip({ label, children }: Readonly<{ label: string; children: string }>) {
+function HelpTooltip({ label, children }: Readonly<{ label: string; children: string | readonly string[] }>) {
   const helpId = useId()
   return (
     <button
@@ -175,11 +188,17 @@ function HelpTooltip({ label, children }: Readonly<{ label: string; children: st
     >
       <QuestionMarkCircleIcon className="h-4 w-4" aria-hidden="true" />
       <span
-        className="invisible absolute bottom-full left-1/2 z-20 mb-2 w-64 -translate-x-1/2 rounded-lg bg-slate-950 px-3 py-2 text-xs font-normal leading-5 text-white opacity-0 shadow-lg transition group-hover:visible group-hover:opacity-100 group-focus:visible group-focus:opacity-100"
+        className="invisible absolute bottom-full left-1/2 z-20 mb-2 w-80 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-lg bg-slate-950 px-3 py-2 text-left text-xs font-normal leading-5 text-white opacity-0 shadow-lg transition group-hover:visible group-hover:opacity-100 group-focus:visible group-focus:opacity-100"
         id={helpId}
         role="tooltip"
       >
-        {children}
+        {Array.isArray(children) ? (
+          <span className="block space-y-1 pl-4" role="list">
+            {children.map((item) => (
+              <span className="list-item" key={item} role="listitem">{item}</span>
+            ))}
+          </span>
+        ) : children}
       </span>
     </button>
   )
@@ -424,6 +443,22 @@ export function DatasetSourceInput({ onChange, required = false, selection }: Da
   const [selectionError, setSelectionError] = useState<string | null>(null)
 
   useEffect(() => {
+    if (!selection) return
+    const pending = selection.entries.filter(entry => !entry.excluded && entry.relativePath.toLowerCase().endsWith('.txt') && !entry.txtInspection)
+    if (!pending.length) return
+    const controller = new AbortController()
+    void (async () => {
+      // Inspect sequentially to bound the number of workers for folder sources.
+      const results = new Map<File, Awaited<ReturnType<typeof inspectTextInWorker>>>()
+      for (const entry of pending) results.set(entry.file, await inspectTextInWorker(entry.file, entry.txtOverride, controller.signal))
+      if (!controller.signal.aborted) onChange({ ...selection, entries: selection.entries.map(entry => results.has(entry.file) ? { ...entry, txtInspection: results.get(entry.file) } : entry) })
+    })().catch(error => {
+      if (!controller.signal.aborted) setSelectionError(error instanceof Error ? error.message : 'Could not inspect the text table.')
+    })
+    return () => controller.abort()
+  }, [selection, onChange])
+
+  useEffect(() => {
     folderInput.current?.setAttribute('webkitdirectory', '')
   }, [])
 
@@ -459,7 +494,7 @@ export function DatasetSourceInput({ onChange, required = false, selection }: Da
       <span className="flex items-center gap-1.5">
         <span>Source dataset file or folder{required ? ' *' : ''}</span>
         <HelpTooltip label="Source dataset file or folder">
-          UTF-8 CSV/TSV and Gzip-compressed CSV/TSV are supported. Large or compressed files are sampled in your browser; source data is never retained.
+          UTF-8 CSV/TSV, tabular TXT, and Gzip-compressed CSV/TSV are supported. For TXT, review the detected separator. Large or compressed files are sampled in your browser; source data is never retained.
         </HelpTooltip>
       </span>
       <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-4 text-sm font-normal text-slate-700">
@@ -501,7 +536,7 @@ export function DatasetSourceInput({ onChange, required = false, selection }: Da
         ) : null}
         </div>
         <input
-          accept=".csv,.tsv,.csv.gz,.tsv.gz,text/csv,text/tab-separated-values,application/gzip"
+          accept=".csv,.tsv,.txt,.csv.gz,.tsv.gz,text/csv,text/tab-separated-values,text/plain,application/gzip"
           aria-label="Source dataset file"
           className="sr-only"
           onChange={(event) => {
@@ -539,6 +574,7 @@ export function DatasetSourceInput({ onChange, required = false, selection }: Da
           </p>
           <div className="max-h-64 overflow-y-auto">
             {selection.entries.map((entry, index) => (
+              <div key={entry.relativePath}>
               <label className="flex cursor-pointer items-start gap-3 rounded-lg px-2 py-2 text-sm font-normal hover:bg-slate-50" key={entry.relativePath}>
                 <input
                   checked={!entry.excluded}
@@ -548,6 +584,33 @@ export function DatasetSourceInput({ onChange, required = false, selection }: Da
                 />
                 <span className="min-w-0 break-all">{entry.relativePath}</span>
               </label>
+              {!entry.excluded && entry.relativePath.toLowerCase().endsWith('.txt') ? (
+                <div className="ml-9 mb-3 grid gap-2 text-xs font-normal">
+                  <label className="flex items-center gap-2">
+                    Separator
+                    <select
+                      aria-label={`Separator for ${entry.relativePath}`}
+                      className="rounded border border-slate-300 p-1"
+                      value={entry.txtOverride ?? entry.txtInspection?.format ?? ''}
+                      onChange={event => onChange(setSourceTextFormat(selection, index, (event.target.value || undefined) as TextFormat | undefined))}
+                    >
+                      <option value="">Detect automatically</option>
+                      <option value="tsv">Tab</option>
+                      <option value="csv">Comma</option>
+                    </select>
+                  </label>
+                  {!entry.txtInspection ? <p role="status">Inspecting table…</p> : entry.txtInspection.error ? (
+                    <p role="alert" className="text-red-700">{entry.txtInspection.error}</p>
+                  ) : <p>{entry.txtInspection.detected ? 'Detected separator. ' : ''}{entry.txtInspection.preview[0]?.length} columns. Your original filename is preserved.</p>}
+                  {entry.txtInspection?.preview.length ? (
+                    <div className="overflow-x-auto"><table aria-label={`Preview of ${entry.relativePath}`} className="text-left">
+                      <thead><tr>{entry.txtInspection.preview[0].map((cell, index) => <th className="max-w-48 truncate border border-slate-200 px-2 py-1" scope="col" key={index}>{cell}</th>)}</tr></thead>
+                      <tbody>{entry.txtInspection.preview.slice(1).map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, cellIndex) => <td className="max-w-48 truncate border border-slate-200 px-2 py-1" key={cellIndex}>{cell}</td>)}</tr>)}</tbody>
+                    </table></div>
+                  ) : null}
+                </div>
+              ) : null}
+              </div>
             ))}
           </div>
           {!includedSourceEntries(selection).length ? (
@@ -594,7 +657,11 @@ export function CreatorEditor({
       </div>
       {onDatasetRoleChange ? (
         <SelectInput
-          helpText="Creator made the dataset content; Publisher released this dataset version."
+          helpText={[
+            'Creator: created this dataset version, including by modifying existing data.',
+            'Upstream creator: created the source dataset used to produce this copy.',
+            'Publisher: made this dataset version publicly available.',
+          ]}
           label="Role"
           onChange={onDatasetRoleChange}
           options={datasetRoleOptions}
@@ -1029,6 +1096,7 @@ export function DatasetDetailsEditor({
       <div className="rounded-xl border border-slate-200 bg-white">
         <div className="border-b border-slate-200 px-5 py-4">
           <h3 className="text-xl font-bold text-slate-950">Field entries</h3>
+          <p className="mt-1 text-sm text-slate-600">Examples are observed source values and may come from an uploaded sample.</p>
         </div>
         <div className="grid gap-5 p-5">
           {dataset.recordSets.length > 1 ? (
@@ -1061,7 +1129,14 @@ export function DatasetDetailsEditor({
 
           {fields.length ? (
             <div className="min-w-0 overflow-x-auto rounded-xl border border-slate-200">
-              <table className="w-full min-w-[760px] divide-y divide-slate-200 text-sm">
+              <table className="w-full min-w-[960px] table-fixed divide-y divide-slate-200 text-sm">
+                <colgroup>
+                  <col className="w-16" />
+                  <col className="w-48" />
+                  <col className="w-44" />
+                  <col />
+                  <col className="w-[30%]" />
+                </colgroup>
                 <thead className="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500">
                   <tr>
                     <th className="px-4 py-3">Actions</th>
@@ -1081,7 +1156,7 @@ export function DatasetDetailsEditor({
                 <tbody className="divide-y divide-slate-200 bg-white">
                   {fields.map((field) => (
                     <tr key={field.id}>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3 align-top">
                         <button
                           aria-label={`Remove ${field.name}`}
                           className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-red-200 text-red-600 hover:bg-red-50 hover:shadow-sm"
@@ -1092,7 +1167,7 @@ export function DatasetDetailsEditor({
                           <TrashIcon className="h-4 w-4" aria-hidden="true" />
                         </button>
                       </td>
-                      <td className="w-52 px-4 py-3">
+                      <td className="px-4 py-3 align-top">
                         <input
                           aria-label={`Column name for ${field.name || 'unnamed field'}`}
                           className="h-10 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-3 font-mono text-xs text-slate-950 outline-none focus:border-blue-500"
@@ -1101,7 +1176,7 @@ export function DatasetDetailsEditor({
                           value={field.name}
                         />
                       </td>
-                      <td className="w-44 px-4 py-3">
+                      <td className="px-4 py-3 align-top">
                         <select
                           aria-label={`Data type for ${field.name || 'unnamed field'}`}
                           className="h-10 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none focus:border-blue-500"
@@ -1115,7 +1190,7 @@ export function DatasetDetailsEditor({
                           ))}
                         </select>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3 align-top">
                         <input
                           className="h-10 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none focus:border-blue-500"
                           maxLength={240}
@@ -1123,8 +1198,8 @@ export function DatasetDetailsEditor({
                           value={field.description}
                         />
                       </td>
-                      <td className="max-w-40 px-4 py-3 text-xs text-slate-700" title={field.example}>
-                        <span className="block truncate">{field.example}</span>
+                      <td className="px-4 py-3 align-top font-mono text-xs leading-relaxed text-slate-700">
+                        <span className="block whitespace-pre-wrap [overflow-wrap:anywhere]">{field.example || 'No example found'}</span>
                       </td>
                     </tr>
                   ))}

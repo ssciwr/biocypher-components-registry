@@ -1,7 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { includedSourceEntries, selectionFromFile, selectionFromFolderFiles, setSourceEntryIncluded } from './datasetSourceSelection'
+import { includedSourceEntries, selectionFromFile, selectionFromFolderFiles, setSourceEntryIncluded, setSourceTextFormat } from './datasetSourceSelection'
 
 describe('dataset source selection', () => {
+  it('invalidates TXT previews on separator change while preserving original files and other entries', () => {
+    const file = new File(['id\tname\n1\tone\n'], 'table.txt')
+    const selection = selectionFromFile(file)
+    selection.entries[0].txtInspection = { format: 'tsv', detected: true, preview: [['id', 'name']] }
+    const changed = setSourceTextFormat(selection, 0, 'csv')
+    expect(changed.entries[0].txtInspection).toBeUndefined()
+    expect(changed.entries[0].txtOverride).toBe('csv')
+    expect(changed.entries[0].file).toBe(file)
+    expect(changed.entries[0].relativePath).toBe('table.txt')
+    expect(selection.entries[0].txtInspection?.format).toBe('tsv')
+    expect(setSourceTextFormat(changed, 0).entries[0].txtOverride).toBeUndefined()
+  })
+
   it('includes files by default and allows exclusion and reselection without losing paths', () => {
     const file = new File(['id\n1'], 'first.csv')
     const selection = { kind: 'folder' as const, name: 'dataset', entries: [

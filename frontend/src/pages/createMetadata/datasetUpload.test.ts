@@ -48,9 +48,11 @@ describe('browser dataset preparation', () => {
     ), { status: 200 }))
     vi.stubGlobal('fetch', fetchMock)
     const pending = generateDatasetFromSelection({ ...emptyDataset,
+      sourceRelation: 'copy', sourceUrl: 'https://example.org/parent',
       creators: [
         { id: 'creator', name: 'Example', creatorType: 'Organization', affiliation: '', email: '', orcid: '', url: '', role: 'creator' },
         { id: 'publisher', name: 'Publisher', creatorType: 'Organization', affiliation: '', email: '', orcid: '', url: '', role: 'publisher' },
+        { id: 'upstream', name: 'Jon', creatorType: 'Person', affiliation: '', email: '', orcid: '', url: '', role: 'upstream_creator' },
       ],
       sourceSelection: { kind: 'folder', name: 'STITCH', entries: [
         { file: new File(['id\n1'], 'actions.tsv'), relativePath: 'nested/actions.tsv' },
@@ -62,7 +64,8 @@ describe('browser dataset preparation', () => {
     const inventory = JSON.parse((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body as string)
     expect(inventory.entries).toHaveLength(1)
     expect(inventory.entries[0].relative_path).toBe('nested/actions.tsv')
-    expect(inventory.generation.creators.map((creator: { name: string }) => creator.name)).toEqual(['Example'])
+    expect(inventory.generation.creators.map((person: { name: string; role: string }) => [person.name, person.role])).toEqual([['Example', 'creator'], ['Publisher', 'publisher'], ['Jon', 'upstream_creator']])
+    expect(inventory.generation.source_url).toBe('https://example.org/parent')
     expect(hashedFiles).toEqual(['actions.tsv', 'actions.tsv'])
     expect(fetchMock.mock.calls.filter(([url]) => url.includes('/artifacts/'))).toHaveLength(1)
   })
@@ -120,6 +123,55 @@ describe('browser dataset preparation', () => {
   it('recognizes Baker-compatible Gzip wrappers', () => {
     expect(sourceFormat('people.csv.gz')).toEqual({ format: 'csv', compression: 'gzip' })
     expect(sourceFormat('nested/people.tsv.gz')).toEqual({ format: 'tsv', compression: 'gzip' })
+  })
+
+  it('resolves TXT only with an explicit logical format and rejects TXT gzip', () => {
+    expect(sourceFormat('human-sMOL.txt', 'tsv')).toEqual({ format: 'tsv', compression: undefined })
+    expect(sourceFormat('TABLE.TXT', 'csv')).toEqual({ format: 'csv', compression: undefined })
+    expect(() => sourceFormat('table.txt')).toThrow('selected separator')
+    expect(() => sourceFormat('table.txt.gz', 'csv')).toThrow('Unsupported')
+  })
+
+  it('rejects unresolved TXT before hashing or creating an upload session', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    await expect(generateDatasetFromSelection({
+      ...emptyDataset,
+      creators: [{ id: 'creator', name: 'Example', creatorType: 'Organization', affiliation: '', email: '', orcid: '', url: '' }],
+      sourceSelection: { kind: 'file', name: 'data.txt', entries: [{
+        file: new File(['a,b\tc\n1,2\t3\n'], 'data.txt'), relativePath: 'data.txt',
+        txtInspection: { detected: false, preview: [], error: 'Choose the separator to read this table.' },
+      }] },
+    })).rejects.toThrow('Choose the separator')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('uploads the original TXT filename using its resolved TSV format', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('Worker', class {
+      onmessage?: (event: { data: { id: string; sha256: string } }) => void
+      postMessage({ id }: { id: string }) { this.onmessage?.({ data: { id, sha256: 'a'.repeat(64) } }) }
+      terminate() {}
+    })
+    const fetchMock = vi.fn(async (url: string) => new Response(JSON.stringify(
+      url === '/api/v1/metadata/upload-sessions' ? { kind: 'session', session_id: 'session-1', token: 'token' }
+        : url.endsWith('/session-1') ? { status: 'complete', result: { metadata: {}, warnings: [] } } : { status: 'ok' },
+    ), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    const file = new File(['id\tname\n01\tone\n'], 'human-sMOL.txt')
+    const pending = generateDatasetFromSelection({
+      ...emptyDataset,
+      creators: [{ id: 'creator', name: 'Example', creatorType: 'Organization', affiliation: '', email: '', orcid: '', url: '' }],
+      sourceSelection: { kind: 'file', name: file.name, entries: [{ file, relativePath: file.name,
+        txtInspection: { format: 'tsv', detected: true, preview: [['id', 'name'], ['01', 'one']] },
+      }] },
+    })
+    await vi.runAllTimersAsync()
+    await pending
+    const inventory = JSON.parse((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body as string)
+    expect(inventory.entries[0]).toMatchObject({ relative_path: 'human-sMOL.txt', logical_format: 'tsv', artifact_mode: 'complete' })
+    const artifactCall = fetchMock.mock.calls.find(([url]) => url.includes('/artifacts/')) as unknown as [string, RequestInit]
+    expect(artifactCall[1].body).toBe(file)
   })
 
   it('decompresses, samples, and recompresses a TSV for Baker', async () => {

@@ -3777,6 +3777,7 @@
               "md5": "cr:md5",
               "parentField": "cr:parentField",
               "path": "cr:path",
+              "prov": "http://www.w3.org/ns/prov#",
               "rai": "http://mlcommons.org/croissant/RAI/",
               "recordSet": "cr:recordSet",
               "references": "cr:references",
@@ -5296,7 +5297,20 @@
             },
             "type": "array",
             "minItems": 1,
-            "title": "Creators"
+            "title": "Creators",
+            "description": "Dataset attribution entries with role creator, upstream_creator or publisher; omitted roles default to creator."
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
           }
         },
         "type": "object",

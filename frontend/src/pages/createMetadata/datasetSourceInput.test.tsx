@@ -8,6 +8,29 @@ function renderSelection(selection: DatasetSourceSelection) {
 }
 
 describe('source file checklist', () => {
+  it('shows a TXT delimiter control and parsed preview without renaming the original', () => {
+    const markup = renderSelection({ kind: 'file', name: 'human-sMOL.txt', entries: [{
+      file: new File(['id\tname\n1\tone\n'], 'human-sMOL.txt'), relativePath: 'human-sMOL.txt',
+      txtInspection: { format: 'tsv', detected: true, preview: [['id', 'name'], ['1', 'one']] },
+    }] })
+    expect(markup).toContain('Separator for human-sMOL.txt')
+    expect(markup).toContain('value="tsv" selected=""')
+    expect(markup).toContain('Detected separator.')
+    expect(markup).toContain('2 columns.')
+    expect(markup).toContain('Preview of human-sMOL.txt')
+    expect(markup).toContain('Your original filename is preserved.')
+  })
+
+  it('shows an ambiguous TXT error, while excluded files have no parsing controls', () => {
+    const entry = {
+      file: new File(['a,b\tc\n1,2\t3\n'], 'data.txt'), relativePath: 'data.txt',
+      txtInspection: { detected: false, preview: [], error: 'Choose the separator to read this table.' },
+    }
+    const markup = renderSelection({ kind: 'file', name: 'data.txt', entries: [entry] })
+    expect(markup).toContain('Choose the separator to read this table.')
+    expect(renderSelection({ kind: 'file', name: 'data.txt', entries: [{ ...entry, excluded: true }] })).not.toContain('Separator for')
+  })
+
   it('shows paths, checked state and the included count for folder selections', () => {
     const file = new File(['id\n1'], 'actions.tsv')
     const markup = renderSelection({ kind: 'folder', name: 'STITCH', entries: [

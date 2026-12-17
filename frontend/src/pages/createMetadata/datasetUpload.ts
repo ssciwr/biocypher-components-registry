@@ -1,12 +1,12 @@
-import Papa, { type ParseResult } from 'papaparse'
+import Papa from 'papaparse'
 import type { DatasetDraft } from './types'
 import { creatorToApiValue, datasetAttributionError, optionalValue } from './utils'
 import { includedSourceEntries } from './datasetSourceSelection'
+import { inspectTextInWorker } from './inspectTabularText'
 
 const MAX_FILES = 1_000
 const MAX_ARTIFACT_BYTES = 1 * 1024 * 1024
 const MAX_SESSION_ARTIFACT_BYTES = 50 * 1024 * 1024
-const SAMPLE_TARGET_BYTES = 768 * 1024
 
 type LogicalFormat = 'csv' | 'tsv'
 type Compression = 'gzip' | undefined
@@ -76,9 +76,16 @@ export async function generateDatasetFromSelection(
     throw new Error(`A folder may contain at most ${MAX_FILES} files.`)
   }
 
-  const plans = includedEntries.map((source, index) => (
-    planEntry(source.file, source.relativePath, index, selection.kind)
-  ))
+  const plans: PreparedEntry[] = []
+  for (const [index, source] of includedEntries.entries()) {
+    let format = source.txtInspection?.format
+    if (source.relativePath.toLowerCase().endsWith('.txt')) {
+      const inspection = source.txtInspection ?? await inspectTextInWorker(source.file, source.txtOverride)
+      if (!inspection.format || inspection.error) throw new Error(`${source.relativePath}: ${inspection.error ?? 'Choose the separator.'}`)
+      format = inspection.format
+    }
+    plans.push(planEntry(source.file, source.relativePath, index, selection.kind, format))
+  }
   assertSafeInventory(plans.map((plan) => plan.entry))
   // Finish all local work before consuming scarce server admission capacity.
   // Prepared artifacts remain only in browser memory until the session exists.
@@ -99,7 +106,8 @@ export async function generateDatasetFromSelection(
         citation: optionalValue(dataset.citation),
         dataset_version: optionalValue(dataset.datasetVersion),
         date_published: optionalValue(dataset.datePublished),
-        creators: dataset.creators.filter((person) => person.role !== 'publisher').map(creatorToApiValue),
+        creators: dataset.creators.map((person) => ({ ...creatorToApiValue(person), role: person.role ?? 'creator' })),
+        source_url: dataset.sourceRelation === 'original' ? undefined : optionalValue(dataset.sourceUrl),
       },
     }),
     headers: { 'Content-Type': 'application/json' },
@@ -209,9 +217,10 @@ function planEntry(
   selectedPath: string,
   index: number,
   kind: 'file' | 'folder',
+  textFormat?: LogicalFormat,
 ): PreparedEntry {
   const relativePath = kind === 'folder' ? selectedPath : file.name
-  const { compression, format } = sourceFormat(relativePath)
+  const { compression, format } = sourceFormat(relativePath, textFormat)
   const sample = compression === 'gzip' || artifactModeForSize(file.size) === 'sample'
   return {
     artifact: file,
@@ -285,32 +294,30 @@ async function uploadPreparedEntries(
 async function prepareEntry(plan: PreparedEntry): Promise<PreparedEntry> {
   const originalSha256 = await hashBlob(plan.file, plan.entry.compression !== 'gzip')
   let artifact = plan.file as Blob
-  if (plan.entry.compression === 'gzip') {
-    artifact = await sampleGzipInWorker(plan.file, plan.entry.logical_format)
-  } else if (plan.entry.artifact_mode === 'sample') {
-    artifact = await sampleDelimitedFile(plan.file, plan.entry.logical_format)
+  if (plan.entry.artifact_mode === 'sample') {
+    artifact = await sampleFileInWorker(plan.file, plan.entry.logical_format, plan.entry.compression === 'gzip')
   }
   return { ...plan, artifact, originalSha256 }
 }
 
-function sampleGzipInWorker(file: File, format: LogicalFormat): Promise<Blob> {
-  const worker = new Worker(new URL('./gzip.worker.ts', import.meta.url), { type: 'module' })
+function sampleFileInWorker(file: File, format: LogicalFormat, compressed: boolean): Promise<Blob> {
+  const worker = new Worker(new URL('./sampling.worker.ts', import.meta.url), { type: 'module' })
   const id = crypto.randomUUID()
   return new Promise((resolve, reject) => {
     worker.onmessage = (event: MessageEvent<{ id: string; artifact?: ArrayBuffer; error?: string }>) => {
       if (event.data.id !== id) return
       worker.terminate()
       if (event.data.error || !event.data.artifact) {
-        reject(new Error(event.data.error || 'The Gzip sample worker returned no artifact.'))
+        reject(new Error(event.data.error || 'The sample worker returned no artifact.'))
       } else {
-        resolve(new Blob([event.data.artifact], { type: 'application/gzip' }))
+        resolve(new Blob([event.data.artifact], { type: compressed ? 'application/gzip' : mediaType(format) }))
       }
     }
     worker.onerror = (event) => {
       worker.terminate()
       reject(new Error(event.message))
     }
-    worker.postMessage({ id, file, format })
+    worker.postMessage({ id, file, format, compressed })
   })
 }
 
@@ -335,39 +342,6 @@ function hashBlob(blob: Blob, validateUtf8: boolean): Promise<string> {
   })
 }
 
-function sampleDelimitedFile(file: File, format: LogicalFormat): Promise<Blob> {
-  const delimiter = format === 'csv' ? ',' : '\t'
-  return new Promise((resolve, reject) => {
-    const lines: string[] = []
-    let bytes = 0
-    Papa.parse<string[]>(file, {
-      delimiter,
-      skipEmptyLines: false,
-      chunk(results: ParseResult<string[]>, parser) {
-        for (const row of results.data) {
-          const line = serializeDelimitedRow(row, delimiter)
-          const size = new TextEncoder().encode(line).byteLength
-          if (bytes + size > SAMPLE_TARGET_BYTES) {
-            parser.abort()
-            if (!lines.length) {
-              reject(new Error('A logical CSV/TSV row exceeds the browser sampling budget. Use the CLI.'))
-              return
-            }
-            resolve(new Blob(lines, { type: mediaType(format) }))
-            return
-          }
-          lines.push(line)
-          bytes += size
-        }
-      },
-      complete() {
-        resolve(new Blob(lines, { type: mediaType(format) }))
-      },
-      error(error) { reject(error) },
-    })
-  })
-}
-
 export function serializeDelimitedRow(row: string[], delimiter: ',' | '\t') {
   return Papa.unparse([row], { delimiter, newline: '\n' }) + '\n'
 }
@@ -380,13 +354,14 @@ function mediaType(format: LogicalFormat) {
   return format === 'csv' ? 'text/csv' : 'text/tab-separated-values'
 }
 
-export function sourceFormat(path: string): { format: LogicalFormat; compression: Compression } {
+export function sourceFormat(path: string, textFormat?: LogicalFormat): { format: LogicalFormat; compression: Compression } {
   const lower = path.toLowerCase()
+  if (lower.endsWith('.txt') && textFormat) return { format: textFormat, compression: undefined }
   if (lower.endsWith('.csv.gz')) return { format: 'csv', compression: 'gzip' }
   if (lower.endsWith('.tsv.gz')) return { format: 'tsv', compression: 'gzip' }
   if (lower.endsWith('.csv')) return { format: 'csv', compression: undefined }
   if (lower.endsWith('.tsv')) return { format: 'tsv', compression: undefined }
-  throw new Error(`Unsupported file '${path}'. Use UTF-8 CSV/TSV, optionally Gzip-compressed, or the CLI.`)
+  throw new Error(`Unsupported file '${path}'. Use UTF-8 CSV/TSV, optionally Gzip-compressed, or a TXT table with a selected separator.`)
 }
 
 function assertSafeInventory(entries: InventoryEntry[]) {

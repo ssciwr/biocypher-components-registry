@@ -36,7 +36,7 @@ export interface AdapterCreator extends Creator {
   role?: never
 }
 
-export type DatasetCreatorRole = 'creator' | 'publisher'
+export type DatasetCreatorRole = 'creator' | 'upstream_creator' | 'publisher'
 export interface DatasetCreator extends Creator {
   role?: DatasetCreatorRole
   uploadedProperty?: DatasetCreatorRole
@@ -105,6 +105,8 @@ export type DatasetSourceSelection = {
 }
 
 export type DatasetSourceEntry = {
+  txtOverride?: import('./tabularText').TextFormat
+  txtInspection?: import('./tabularText').TextInspection
   excluded?: boolean
   file: File
   relativePath: string

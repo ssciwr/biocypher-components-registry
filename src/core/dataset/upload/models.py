@@ -49,6 +49,12 @@ class UploadInventoryEntry:
     artifact_sha256: str | None = None
     artifact_size: int = 0
     uploading: bool = False
+    artifact_relative_path: str | None = None
+
+    @property
+    def generation_path(self) -> str:
+        """Return the server-controlled artifact path used by generators."""
+        return self.artifact_relative_path or self.relative_path
 
     @property
     def is_complete(self) -> bool:
@@ -70,6 +76,7 @@ class UploadGenerationOptions:
     dataset_version: str | None = None
     date_published: str | None = None
     creators: list[dict[str, Any]] = field(default_factory=list)
+    source_url: str | None = None
 
 
 @dataclass(slots=True)

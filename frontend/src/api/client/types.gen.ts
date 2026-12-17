@@ -1351,10 +1351,16 @@ export type UploadGenerationRequest = {
     date_published?: string | null;
     /**
      * Creators
+     *
+     * Dataset attribution entries with role creator, upstream_creator or publisher; omitted roles default to creator.
      */
     creators: Array<{
         [key: string]: unknown;
     }>;
+    /**
+     * Source Url
+     */
+    source_url?: string | null;
 };
 
 /**

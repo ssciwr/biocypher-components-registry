@@ -32,6 +32,8 @@ import { includedSourceEntries } from './createMetadata/datasetSourceSelection'
 import {
   creatorToApiValue,
   datasetAttributionError,
+  datasetCreatorRoleLabel,
+  normaliseDatasetCreatorRole,
   datasetUIStateDraftFromCroissantFile,
   datasetDraftToDocument,
   downloadMetadata,
@@ -117,7 +119,7 @@ function restoreStoredDataset(dataset: Partial<DatasetDraft>): DatasetDraft {
     ...emptyDataset,
     ...dataset,
     creators: Array.isArray(dataset.creators)
-      ? dataset.creators.map((creator) => ({ ...creator, role: creator.role === 'publisher' ? 'publisher' as const : 'creator' as const }))
+      ? dataset.creators.map((creator) => ({ ...creator, role: normaliseDatasetCreatorRole(creator.role) }))
       : [],
     distributions: Array.isArray(dataset.distributions) ? dataset.distributions : [],
     fields: Array.isArray(dataset.fields) ? dataset.fields : [],
@@ -992,7 +994,7 @@ function CreateAdapterMetadataPage() {
               )}
               datasetBasicsStep={(
               <DatasetBasicsStep
-                datasetCreatorActionLabel={editingDatasetCreatorId ? 'Save entry' : datasetCreatorDraft.role === 'publisher' ? 'Add publisher' : 'Add creator'}
+                datasetCreatorActionLabel={editingDatasetCreatorId ? 'Save entry' : `Add ${datasetCreatorRoleLabel(datasetCreatorDraft.role).toLowerCase()}`}
                 datasetCreatorDraft={datasetCreatorDraft}
                 datasetDraft={datasetDraft}
                 datasets={form.datasets}
@@ -1025,7 +1027,7 @@ function CreateAdapterMetadataPage() {
               )}
               datasetDetailsStep={(
               <DatasetDetailsStep
-                datasetCreatorActionLabel={editingDatasetCreatorId ? 'Save entry' : datasetCreatorDraft.role === 'publisher' ? 'Add publisher' : 'Add creator'}
+                datasetCreatorActionLabel={editingDatasetCreatorId ? 'Save entry' : `Add ${datasetCreatorRoleLabel(datasetCreatorDraft.role).toLowerCase()}`}
                 datasetCreatorDraft={datasetCreatorDraft}
                 datasets={form.datasets}
                 datasetManualField={datasetManualField}

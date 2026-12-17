@@ -21,6 +21,7 @@ from src.api.schemas.dataset_uploads import (
 )
 from src.api.schemas.metadata import MetadataValidationResponse
 from src.core.dataset.backends.auto_select import select_generator
+from src.core.dataset.examples import ExampleSource, add_field_examples
 from src.core.dataset.request import GenerationRequest
 from src.core.dataset.service import execute_request as execute_dataset_request
 from src.core.dataset.upload.errors import UploadSessionError
@@ -35,7 +36,10 @@ from src.core.dataset.upload.models import (
     UploadSession,
     UploadSessionState,
 )
-from src.core.dataset.upload.reconciliation import reconcile_generated_metadata
+from src.core.dataset.upload.reconciliation import (
+    match_generated_sources,
+    reconcile_generated_metadata,
+)
 from src.core.dataset.upload.service import UploadSessionManager
 from src.core.validation import validate_dataset
 
@@ -87,6 +91,7 @@ async def create_upload_session(
                 dataset_version=payload.generation.dataset_version,
                 date_published=payload.generation.date_published,
                 creators=payload.generation.creators,
+                source_url=payload.generation.source_url,
             ),
         )
     except (UploadSessionError, ValueError) as exc:
@@ -238,6 +243,9 @@ async def delete_upload_session(
 def _generate_and_reconcile(
     session: UploadSession,
 ) -> tuple[dict[str, object], Literal["croissant-baker", "native"], list[str]]:
+    from src.core.dataset.upload.tabular_text import prepare_text_artifacts
+
+    prepare_text_artifacts(session)
     output_path = session.root / "dataset.jsonld"
     # Baker's contract is directory-based. A single selected file is therefore
     # placed in its isolated input directory and uses the same backend path as
@@ -272,8 +280,21 @@ def _generate_and_reconcile(
             "Dataset generation failed. Verify the selected CSV/TSV source and metadata."
         ) from exc
     document = result.document or _load_bounded_json(output_path)
+    sources = {}
+    for file_object, entry in match_generated_sources(document, session):
+        file_id = file_object.get("@id")
+        if isinstance(file_id, str):
+            if file_id in sources:
+                raise UploadSessionError("Generated FileObject IDs must be unique.")
+            sources[file_id] = ExampleSource(
+                path=session.input_root / entry.generation_path,
+                delimiter="\t" if entry.logical_format == "tsv" else ",",
+                compressed=entry.compression == "gzip",
+                max_bytes=MAX_ARTIFACT_BYTES,
+            )
+    example_warnings = add_field_examples(document, sources)
     reconciled = reconcile_generated_metadata(document, session)
-    return reconciled, generator_name, result.warnings
+    return reconciled, generator_name, [*result.warnings, *example_warnings]
 
 
 async def _run_generation(

@@ -8,6 +8,7 @@ from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import ClassVar
 
+from src.core.dataset.examples import collect_examples
 from src.core.dataset.request import FileInspection, InferredField
 
 TEXT_TYPE = "sc:Text"
@@ -56,7 +57,9 @@ def inspect_delimited_file(
         A normalized file inspection result.
     """
     opener = gzip.open if compressed else open
-    with opener(path, "rt", encoding="utf-8", errors="replace", newline="") as handle:
+    with opener(
+        path, "rt", encoding="utf-8-sig", errors="replace", newline=""
+    ) as handle:
         reader = csv.DictReader(handle, delimiter=delimiter)
         if reader.fieldnames is None:
             raise ValueError(f"Could not detect columns in {path}.")
@@ -91,13 +94,7 @@ def inspect_delimited_file(
 
 def _collect_examples(values: list[str], n_examples: int) -> list[str]:
     """Collect the first unique example values for a field."""
-    seen: list[str] = []
-    for value in values:
-        if value not in seen:
-            seen.append(value)
-        if len(seen) >= n_examples:
-            break
-    return seen
+    return collect_examples(values, n_examples)
 
 
 def _infer_data_type(values: list[str]) -> str:

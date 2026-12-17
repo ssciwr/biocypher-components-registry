@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from typing import Any, Literal
+from urllib.parse import urlparse
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from src.api.schemas.metadata import MetadataValidationResponse
 
@@ -37,7 +38,31 @@ class UploadGenerationRequest(BaseModel):
     citation: str | None = None
     dataset_version: str | None = None
     date_published: str | None = None
-    creators: list[dict[str, Any]] = Field(min_length=1)
+    creators: list[dict[str, Any]] = Field(
+        min_length=1,
+        description="Dataset attribution entries with role creator, upstream_creator or publisher; omitted roles default to creator.",
+    )
+    source_url: str | None = Field(default=None, max_length=500)
+
+    @model_validator(mode="after")
+    def validate_attribution_roles(self) -> UploadGenerationRequest:
+        """Keep participants distinct from authors of the described copy."""
+        for person in self.creators:
+            if person.get("role", "creator") not in (
+                "creator",
+                "upstream_creator",
+                "publisher",
+            ):
+                raise ValueError("Unsupported dataset attribution role.")
+        if self.source_url:
+            url = urlparse(self.source_url)
+            if url.scheme not in {"http", "https"} or not url.netloc:
+                raise ValueError("Parent dataset URL must be an HTTP(S) URL.")
+        if not self.source_url and any(
+            person.get("role") == "upstream_creator" for person in self.creators
+        ):
+            raise ValueError("Upstream creators require a parent dataset URL.")
+        return self
 
     @field_validator(
         "name",
@@ -47,6 +72,7 @@ class UploadGenerationRequest(BaseModel):
         "citation",
         "dataset_version",
         "date_published",
+        "source_url",
     )
     @classmethod
     def normalize_optional_text(cls, value: str | None) -> str | None:

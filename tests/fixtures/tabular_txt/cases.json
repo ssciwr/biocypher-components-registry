@@ -1,0 +1,16 @@
+[
+  {"name":"comma with quoted comma and newline","format":"csv","text":"id,note\r\n0007,\"first,second\nthird\"\r\n","valid":true},
+  {"name":"tab with quoted tab and newline","format":"tsv","text":"id\tnote\n0007\t\"first\tsecond\nthird\"\n","valid":true},
+  {"name":"UTF-8 BOM","format":"tsv","text":"﻿id\tnote\r\n0007\tα\r\n","valid":true},
+  {"name":"blank records","format":"csv","text":"id,note\n\n1,ok\n\n","valid":true},
+  {"name":"preserve header whitespace","format":"csv","text":" id , note \n1,ok\n","valid":true},
+  {"name":"wrong delimiter","format":"csv","text":"id\tnote\n1\tone\n","valid":false},
+  {"name":"prose","format":"csv","text":"some prose\nand more prose\n","valid":false},
+  {"name":"header only","format":"csv","text":"id,note\n","valid":false},
+  {"name":"duplicate headers","format":"csv","text":"id,id\n1,2\n","valid":false},
+  {"name":"blank header","format":"csv","text":"id,\n1,2\n","valid":false},
+  {"name":"inconsistent width","format":"csv","text":"id,note\n1,2,3\n","valid":false},
+  {"name":"unclosed quote","format":"csv","text":"id,note\n1,\"unfinished","valid":false},
+  {"name":"invalid closing quote","format":"csv","text":"id,note\n1,\"value\"x\n","valid":false},
+  {"name":"binary null","format":"csv","text":"id,note\n1,\u0000binary\n","valid":false}
+]

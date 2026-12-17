@@ -58,6 +58,15 @@ function creatorToCroissantValue(creator: Creator): Record<string, unknown> {
   return document
 }
 
+export function datasetCreatorRoleLabel(role?: DatasetCreatorRole): string {
+  if (role === 'upstream_creator') return 'Upstream creator'
+  return role === 'publisher' ? 'Publisher' : 'Creator'
+}
+
+export function normaliseDatasetCreatorRole(role: unknown): DatasetCreatorRole {
+  return role === 'publisher' || role === 'upstream_creator' ? role : 'creator'
+}
+
 const provNamespace = 'http://www.w3.org/ns/prov#'
 const unchangedCopyLabel = 'Unmodified copy'
 
@@ -97,11 +106,18 @@ function provenanceProjection(document: Record<string, unknown>) {
 }
 
 export function datasetAttributionError(dataset: DatasetDraft): string | null {
-  if (!dataset.creators.some((person) => person.name.trim() && person.role !== 'publisher')) {
-    return 'Add at least one dataset creator with the Creator role.'
-  }
   const relation = dataset.sourceRelation ?? 'original'
-  if (relation === 'original') return null
+  const named = dataset.creators.filter((person) => person.name.trim())
+  if (relation === 'original') {
+    if (named.some((person) => person.role === 'upstream_creator')) {
+      return 'Choose a copy or derivative relationship to credit an Upstream creator.'
+    }
+    return named.some((person) => (person.role ?? 'creator') === 'creator')
+      ? null : 'Add at least one dataset creator with the Creator role.'
+  }
+  if (!named.some((person) => person.role !== 'upstream_creator')) {
+    return 'Add a Creator or Publisher for this dataset version.'
+  }
   try {
     const url = new URL(dataset.sourceUrl.trim())
     if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('Unsupported protocol')
@@ -167,7 +183,7 @@ export function datasetDraftToDocument(dataset: DatasetDraft): Record<string, un
   delete document.creator
   delete document.publisher
   const creators = dataset.creators
-    .filter((creator) => creator.name.trim() && creator.role !== 'publisher')
+    .filter((creator) => creator.name.trim() && (creator.role ?? 'creator') === 'creator')
     .map(creatorToCroissantValue)
   if (creators.length) {
     document.creator = creators
@@ -177,6 +193,7 @@ export function datasetDraftToDocument(dataset: DatasetDraft): Record<string, un
     .map(creatorToCroissantValue)
   if (publishers.length) document.publisher = publishers
   applyProvenance(document, dataset)
+  applyUpstreamCreators(document, dataset, dataset.uploadedDocument ?? {})
 
   const existingDistributions = recordList(document.distribution)
   const distribution = buildDistribution(dataset, existingDistributions[0])
@@ -244,6 +261,7 @@ function uploadedDatasetDraftToDocument(
 
   const document = applyCroissantDocumentEdits(original, edits)
   if (dirty.has('provenance')) applyProvenance(document, dataset)
+  if (dirty.has('creators') || dirty.has('provenance')) applyUpstreamCreators(document, dataset, original)
   return document
 }
 
@@ -472,12 +490,30 @@ function sourceWithRenamedColumn(source: unknown, originalName: string, editedNa
   }
 }
 
+function attributionValues(document: Record<string, unknown>, role: DatasetCreatorRole): unknown {
+  if (role !== 'upstream_creator') return document[role]
+  const parent = document['prov:wasDerivedFrom']
+  return isRecord(parent) ? parent.creator : undefined
+}
+
+function applyUpstreamCreators(document: Record<string, unknown>, dataset: DatasetDraft, original: Record<string, unknown>) {
+  if (dataset.sourceRelation === 'original') return
+  const parent = document['prov:wasDerivedFrom']
+  const source: Record<string, unknown> = isRecord(parent) ? { ...parent } : { '@id': dataset.sourceUrl.trim() }
+  const creators = mergeUploadedCreators(dataset.creators, original, 'upstream_creator')
+  if (creators === undefined) delete source.creator
+  else {
+    source.creator = creators
+  }
+  document['prov:wasDerivedFrom'] = source
+}
+
 function mergeUploadedCreators(creators: DatasetCreator[], originalDocument: Record<string, unknown>, property: DatasetCreatorRole): unknown {
-  const originalValue = originalDocument[property]
+  const originalValue = attributionValues(originalDocument, property)
   const merged = creators
     .filter((creator) => creator.name.trim() && (creator.role ?? 'creator') === property)
     .map((creator) => {
-      const sourceValue = originalDocument[creator.uploadedProperty ?? 'creator']
+      const sourceValue = attributionValues(originalDocument, creator.uploadedProperty ?? 'creator')
       const sourceOriginals = Array.isArray(sourceValue) ? sourceValue : [sourceValue]
       const original = creator.uploadedIndex === undefined
         ? undefined
@@ -502,7 +538,7 @@ function mergeUploadedCreators(creators: DatasetCreator[], originalDocument: Rec
       return document
     })
   if (!merged.length) return undefined
-  return !Array.isArray(originalValue) && merged.length === 1 ? merged[0] : merged
+  return originalValue !== undefined && !Array.isArray(originalValue) && merged.length === 1 ? merged[0] : merged
 }
 
 function applyCreatorTextEdit(
@@ -526,6 +562,7 @@ export function datasetUIStateDraftFromCroissantFile(
   const uploadedCreators = [
     ...creatorsProjectionFromCroissant(document.creator, 'creator'),
     ...creatorsProjectionFromCroissant(document.publisher, 'publisher'),
+    ...creatorsProjectionFromCroissant(attributionValues(document, 'upstream_creator'), 'upstream_creator'),
   ]
   const provenance = provenanceProjection(document)
   const distribution = firstRecord(document.distribution)

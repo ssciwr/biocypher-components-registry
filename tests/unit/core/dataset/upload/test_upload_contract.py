@@ -136,6 +136,68 @@ def test_reconciliation_restores_baker_gzip_identity(tmp_path: Path) -> None:
     asyncio.run(exercise())
 
 
+def test_reconciliation_keeps_only_field_examples_and_cleans_private_values(
+    tmp_path: Path,
+) -> None:
+    manager = UploadSessionManager(scratch_root=tmp_path, require_tmpfs=False)
+
+    async def exercise() -> None:
+        manager.start()
+        entry = _entry("entry-1", "data.csv")
+        session, _ = await manager.create(
+            source_kind="file",
+            source_name="data.csv",
+            entries=[entry],
+            generation=UploadGenerationOptions(),
+        )
+        document = {
+            "examples": ["dataset sample"],
+            "distribution": [
+                {
+                    "@type": "cr:FileObject",
+                    "@id": "file",
+                    "contentUrl": "data.csv",
+                    "examples": ["distribution sample"],
+                }
+            ],
+            "recordSet": [
+                {
+                    "examples": ["record sample"],
+                    "field": [
+                        {
+                            "@type": "cr:Field",
+                            "name": "id",
+                            "examples": [
+                                "0007",
+                                0,
+                                False,
+                                "data:secret",
+                                str(session.root),
+                            ],
+                            "sampleValues": ["internal sample"],
+                            "source": {
+                                "fileObject": {"@id": "file"},
+                                "extract": {"column": "id"},
+                            },
+                        }
+                    ],
+                }
+            ],
+            "custom": {"@type": "cr:Field", "examples": ["not a dataset field"]},
+        }
+        reconciled = reconcile_generated_metadata(document, session)
+        field = reconciled["recordSet"][0]["field"][0]
+        assert field["examples"] == ["0007", 0, False]
+        assert "sampleValues" not in field
+        assert "examples" not in reconciled
+        assert "examples" not in reconciled["distribution"][0]
+        assert "examples" not in reconciled["recordSet"][0]
+        assert "examples" not in reconciled["custom"]
+        await manager.shutdown()
+
+    asyncio.run(exercise())
+
+
 def test_inventory_accepts_1000_files_and_rejects_1001(tmp_path: Path) -> None:
     async def exercise() -> None:
         accepted = UploadSessionManager(

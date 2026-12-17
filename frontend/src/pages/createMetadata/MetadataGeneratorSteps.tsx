@@ -1,3 +1,4 @@
+import { datasetCreatorRoleLabel } from './utils'
 import type { ReactNode } from 'react'
 import { DocumentArrowUpIcon, PencilSquareIcon, TrashIcon } from '@heroicons/react/24/outline'
 import { RepositoryUrlInput } from '../../components/RepositoryUrlInput'
@@ -336,11 +337,11 @@ export function DatasetBasicsStep({
         )}
         {datasetDraft.mode === 'generate' || datasetDraft.uploadedDocument ? (
           <div className="grid gap-4">
-            <h3 className="text-xl font-bold text-slate-950">Dataset creators</h3>
+            <h3 className="text-xl font-bold text-slate-950">Dataset attribution</h3>
             <SelectedItemList
               emptyMessage="No creators yet"
               getLabel={(creator) => creator.name}
-              getSubtitle={(creator) => `${creator.creatorType} · ${creator.role === 'publisher' ? 'Publisher' : 'Creator'}`}
+              getSubtitle={(creator) => `${creator.creatorType} · ${datasetCreatorRoleLabel(creator.role)}`}
               items={datasetDraft.creators}
               onEdit={onEditDatasetCreator}
               onRemove={onRemoveDatasetCreator}
@@ -423,11 +424,11 @@ export function DatasetDetailsStep({
               onRecordSetNameChange={onRecordSetNameChange}
             />
             <div className="grid gap-4 rounded-xl border border-slate-200 bg-white p-5">
-              <h3 className="text-xl font-bold text-slate-950">Dataset creators</h3>
+              <h3 className="text-xl font-bold text-slate-950">Dataset attribution</h3>
               <SelectedItemList
                 emptyMessage="No creators yet"
                 getLabel={(creator) => creator.name}
-                getSubtitle={(creator) => `${creator.creatorType} · ${creator.role === 'publisher' ? 'Publisher' : 'Creator'}`}
+                getSubtitle={(creator) => `${creator.creatorType} · ${datasetCreatorRoleLabel(creator.role)}`}
                 items={selectedDataset.creators}
                 onEdit={onEditDatasetCreator}
                 onRemove={onRemoveDatasetCreator}
