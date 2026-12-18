@@ -2,12 +2,26 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { DatasetSourceInput } from './MetadataGeneratorFields'
 import type { DatasetSourceSelection } from './types'
+import { inspectRheaFile } from './kegg'
 
 function renderSelection(selection: DatasetSourceSelection) {
   return renderToStaticMarkup(<DatasetSourceInput selection={selection} onChange={() => {}} />)
 }
 
 describe('source file checklist', () => {
+  it('renders only inspection statistics for Rhea, with no separator selector or source data grid', async () => {
+    const file = new File(['ENTRY       RHEA:1\nENZYME      1.2.3.4\n///\n'], 'rhea.txt')
+    const result = await inspectRheaFile(file)
+    const markup = renderSelection({ kind: 'file', name: file.name, entries: [{ file, relativePath: file.name,
+      txtInspection: { format: 'kegg', detected: true, preview: [], kegg: result },
+    }] })
+    expect(markup).toContain('Complete file inspected in your browser')
+    expect(markup).toContain('Unique entries')
+    expect(markup).toContain('Full-file KEGG field coverage')
+    expect(markup).not.toContain('Separator for')
+    expect(markup).not.toContain('Preview of')
+    expect(markup).not.toContain('1.2.3.4')
+  })
   it('shows a TXT delimiter control and parsed preview without renaming the original', () => {
     const markup = renderSelection({ kind: 'file', name: 'human-sMOL.txt', entries: [{
       file: new File(['id\tname\n1\tone\n'], 'human-sMOL.txt'), relativePath: 'human-sMOL.txt',

@@ -25,6 +25,8 @@ def validate_capability(
         raise ValueError(f"Unsupported sampling strategy: {strategy}")
     if compression not in {None, "gzip"}:
         raise ValueError(f"Unsupported web-upload compression: {compression}")
+    if logical_format == "kegg" and compression is not None:
+        raise ValueError("KEGG uploads require an uncompressed TXT file.")
     if compression == "gzip":
         if artifact_mode != "sample":
             raise ValueError("Gzip sources must use bounded complete-row sampling.")
@@ -33,6 +35,8 @@ def validate_capability(
         expected_strategy = (
             "complete-file-v1"
             if artifact_mode == "complete"
+            else "kegg-complete-records-v1"
+            if logical_format == "kegg"
             else f"{logical_format}-complete-rows-v1"
         )
     if strategy != expected_strategy:
@@ -55,6 +59,10 @@ def validate_capability(
 
 def validate_entry_capability(entry: UploadInventoryEntry) -> None:
     """Validate the capability tuple declared for one inventory entry."""
+    if entry.logical_format == "kegg" and not entry.relative_path.lower().endswith(
+        ".txt"
+    ):
+        raise ValueError("KEGG uploads require a .txt filename.")
     if entry.relative_path.lower().endswith(".txt.gz"):
         raise ValueError("Compressed TXT uploads are not supported.")
     if entry.relative_path.lower().endswith(".txt") and entry.compression is not None:

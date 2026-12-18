@@ -1,0 +1,684 @@
+purpose: Verified form-entry inventory for the exact local inputs read by the Rhea MetaLinks adapter. Null values
+  and explicit blockers are intentional; this is not a generated Croissant file.
+last_reviewed: '2026-12-18'
+workspace_review:
+  registry_branch: fix/upload-dataset-croissant-mech
+  registry_initial_worktree: clean
+  metalinks_branch: main
+  metalinks_initial_worktree: clean
+  metalinks_head: 5fc6cab06ad316ab8581ece4b994743c5d65a5cf
+  branch_note: Actual branches differ from handoff. No branch switch, commit, push or edits to MetaLinks performed.
+    Prior CellPhoneDB inventory reviewed with git show feat/excel-workbook-metadata:metalinks/CellPhoneDB/cellphonedb.yaml
+    without checking out that branch.
+  repository_instructions: No applicable AGENTS.md found in repository trees or ancestor directories inspected.
+status_table_confirmation:
+  path: /home/ecarreno/SSC-Projects/b_REPOSITORIES/ecarrenolozano/metalinks/metalinks/adapter_metadata_status.md
+  next_adapter: Rhea
+  preceding_completed_adapter: CellPhoneDB
+  rhea_croissant_exists: false
+  status_table_modified: false
+  rule: Change status only when an actual Rhea adapter Croissant file exists.
+field_inventory_conventions:
+  record_count: Full-source parsed records excluding headers or /// delimiters, not sampled rows.
+  non_empty_rows: Records whose exact field value has nonwhitespace content; original value spelling is preserved.
+  examples: Distinct observed nonblank strings using shared src.core.dataset.examples.collect_examples across full-source
+    values. Rhea continuation lines are preserved as part of ENZYME.
+  names: Exact authored names; empty string is the unnamed original index header. Suggested names are explicitly
+    marked as generated.
+  form_limits:
+    adapter_description: 800
+    keywords: 200
+    dataset_description: 750
+    changes_from_parent: 500
+    field_description: 240
+adapter_info:
+  granularity: Primary
+  granularity_basis: Represents the Rhea resource; identifier harmonization via a local HMDB mapping is not a separate
+    composite-resource designation.
+  name: Rhea BioCypher adapter
+  id: rhea-biocypher-adapter
+  version: 0.1.0
+  version_basis: MetaLinks package version in pyproject.toml; no independent adapter version declared. Stale data_source=RECON
+    / data_source_version=3D are not Rhea release metadata.
+  source_repository: https://github.com/biocypher/metalinks
+  source_code: https://github.com/biocypher/metalinks/blob/5fc6cab06ad316ab8581ece4b994743c5d65a5cf/metalinks/adapters/rhea_adapter.py
+  software_license: GPL-3.0
+  license_discrepancy: LICENSE contains GNU GPL version 3; pyproject.toml declares MIT. Preserve both facts; form
+    value follows LICENSE, not a resolved legal determination.
+  keywords: BioCypher, Rhea, MetaLinks, biochemical reactions, metabolism, HMDB, ChEBI, UniProt, Swiss-Prot
+  description: |-
+    BioCypher adapter linking HMDB metabolites to UniProt proteins using Rhea reactions, a local Rhea–Swiss-Prot mapping and an HMDB identifier table. Emits PD_rhea edges with producing/degrading direction and status rhea. The mapping includes non-human proteins despite its filename. Current parsing and deduplication affect direction and reaction context.
+
+    License:
+    - MetaLinks software: GPL-3.0 per LICENSE; pyproject.toml declares MIT.
+    - Rhea data: CC BY 4.0 per Rhea License & Disclaimer.
+    - HMDB table: existing metadata declares CC BY-NC 4.0; terms require review before reuse.
+  adapter_creators:
+  - name: Elias Farr
+    creator_type: Person
+    url: https://github.com/EliasFarr
+    orcid: https://orcid.org/0000-0002-4441-6513
+    email: null
+    affiliations:
+    - Heidelberg University Hospital
+    role: Creator
+    attribution_note: Authored initial Rhea implementation at 529e63b and later behavior changes at 1943b61 and
+      d8ec001.
+  - name: Daniel Dimitrov
+    creator_type: Person
+    role: Creator
+    url: https://github.com/dbdimitrov
+    orcid: https://orcid.org/0000-0002-5197-2112
+    email: null
+    affiliations: []
+    attribution_note: Commit a8a4974 changes the module docstring from recon prototype to rhea adapter. This is
+      a documented source-text contribution, not evidence that he implemented the Rhea processing logic.
+    identity_evidence: https://github.com/dbdimitrov
+  active_dependencies:
+  - path: data/rhea/rhea-reactions.txt
+    format: Structured tagged-record TXT
+    scope: Reaction participants derived from ENTRY and EQUATION; DEFINITION is parsed but not used downstream;
+      ENZYME is ignored.
+  - path: data/rhea/rhea2uniprot_human.tsv
+    format: CSV despite .tsv extension
+    scope: Join on RHEA_ID; ID supplies UniProt accession. Other columns remain in merged row strings used for edge
+      hashing.
+  - path: data/mapping_tables/hmdb_mapping.csv
+    format: CSV
+    scope: Maps chebi_id to accession; duplicate keys retain last row.
+  runtime_resources: []
+  runtime_resource_note: No network query, pypath mapping call, hidden download or external data service is used
+    in active Rhea get_edges. Whole-graph downloads and other adapters have separate dependencies.
+  software_runtime_dependencies:
+  - pandas for parsing, joining and mapping
+  - hashlib for MD5 edge identifiers
+  - tqdm for iteration progress
+  - biocypher._logger for module logging
+  unused_import_note: NumPy and SciPy imports are unused by active Rhea processing. They are import-time package
+    requirements of the module as written, not additional data resources. Removed historical pypath import does
+    not establish an active dependency.
+  implementation_evidence:
+  - https://github.com/biocypher/metalinks/blob/5fc6cab06ad316ab8581ece4b994743c5d65a5cf/metalinks/adapters/rhea_adapter.py
+  - https://github.com/biocypher/metalinks/blob/5fc6cab06ad316ab8581ece4b994743c5d65a5cf/create_knowledge_graph.py
+  - https://github.com/biocypher/metalinks/blob/5fc6cab06ad316ab8581ece4b994743c5d65a5cf/config/schema_config.yaml
+  - https://github.com/biocypher/metalinks/blob/5fc6cab06ad316ab8581ece4b994743c5d65a5cf/pyproject.toml
+  - https://github.com/biocypher/metalinks/blob/5fc6cab06ad316ab8581ece4b994743c5d65a5cf/LICENSE
+  - https://github.com/biocypher/metalinks/commit/529e63bdface008a6cbfc67dd2933f1f71d7966f
+  - https://github.com/biocypher/metalinks/commit/a8a49740c361fa77bc6bc701cf8305663b4840a5
+  behavior_notes:
+  - Graph builder instantiates RheaAdapter and passes get_edges() to bc.write_edges; schema declares small molecule
+    to protein association PD_rhea with status/direction.
+  - Parser checks <=, <=>, =, => in that order. Therefore <=> is classified as <= and => as =. It does not faithfully
+    distinguish the three actual equation forms.
+  - The attempted position reversal mutates df after the separate merged rhea frame was created. It does not change
+    rhea POSITION used for emitted direction. No literal <= equations exist in the source.
+  - Left participant becomes degrading and right participant producing; mapping DIRECTION and MASTER_ID are not
+    used to correct this. Do not claim fully resolved physiological direction.
+  - Drops duplicate ID/CHEBI_ID rows before HMDB conversion; retains first occurrence and can discard reaction context.
+    Final deduplication uses HMDB/uniprot only.
+  - Produces unprefixed HMDB accessions as source and uniprot:<ID> as target; attributes are status=rhea and direction.
+    REACTION_ID is declared but is not emitted as an attribute.
+  - MD5 hashes the concatenated string representation of merged row values; no delimiters are inserted. It is not
+    a source-file checksum.
+  - test_mode and id_batch_size are stored without limiting active iteration; supplied edge_types and edge_fields
+    do not control output.
+  review_status: Inputs, upstream release comparison and implementation behavior verified. Prepared mapping Creator
+    and HMDB metadata provenance remain blockers; no platform or adapter code changed.
+datasets_info:
+- id: rhea_reactions
+  review_status: Exact upstream release and bytes verified; raw structured TXT requires a separate representation/preparation
+    decision before browser generation.
+  basic_dataset_info:
+    source_dataset_file_or_folder: data/rhea/rhea-reactions.txt
+    dataset_name: Rhea reactions — release 131 (MetaLinks unmodified copy)
+    description: |-
+      Rhea release 131 reaction records, copied unchanged into MetaLinks. The 65,080 entries represent 16,270 reactions in four direction forms and contain ChEBI equations, chemical definitions and optional EC numbers. All bytes match the decompressed official release-131 file. Release date: 2024-01-24; first MetaLinks publication: 2024-03-24. The historical download route is unverified. This structured TXT is not a tabular upload.
+
+      License:
+      - Rhea data: CC BY 4.0, per Rhea License & Disclaimer and its database paper.
+      - MetaLinks software licensing does not replace these data terms.
+    license: CC-BY-4.0
+    license_form_option: CC-BY-4.0
+    source_relationship: Unmodified copy
+    parent_dataset_url: https://ftp.expasy.org/databases/rhea/old_releases/131.tar.bz2
+    parent_dataset_url_note: Official archive containing 131/txt/rhea-reactions.txt.gz; parent scope is this member
+      after gzip decompression, not the entire archive as tabular input.
+    changes_from_parent: null
+    source_relationship_note: Decompression preserves exact uncompressed provider bytes. The file is republished
+      in MetaLinks; metadata reuse would not alter these data. A later CSV conversion would be a separate derivative.
+    dataset_landing_page: https://github.com/biocypher/metalinks/blob/529e63bdface008a6cbfc67dd2933f1f71d7966f/data/rhea/rhea-reactions.txt
+    dataset_version: '131'
+    dataset_version_basis: Official Rhea release number verified in 131/rhea-release.properties and by byte comparison.
+    date_published: '2024-03-24'
+    date_published_basis: First MetaLinks repository commit containing this unchanged copy; not an upstream release
+      date.
+    upstream_release_date: '2024-01-24'
+    upstream_release_date_basis: '131/rhea-release.properties: rhea.release.date=2024-01-24. Directory last-modified
+      date is not used as release date.'
+    citation: |-
+      @article{Bansal2022Rhea,
+        author = {Bansal, Parit and Morgat, Anne and Axelsen, Kristian B and Muthukrishnan, Venkatesh and Coudert, Elisabeth and Aimo, Lucila and Hyka-Nouspikel, Nevila and Gasteiger, Elisabeth and Kerhornou, Arnaud and Neto, Teresa Batista and Pozzato, Monica and Blatter, Marie-Claude and Ignatchenko, Alex and Redaschi, Nicole and Bridge, Alan},
+        title = {Rhea, the reaction knowledgebase in 2022},
+        journal = {Nucleic Acids Research},
+        year = {2022},
+        volume = {50},
+        number = {D1},
+        pages = {D693--D700},
+        doi = {10.1093/nar/gkab1016},
+        url = {https://doi.org/10.1093/nar/gkab1016},
+        note = {Database reference; consumed data independently verified as release 131, 2024-01-24. Not a publication of the modified MetaLinks CSV.}
+      }
+    citation_scope: Database reference requested by Rhea; consumed file is independently pinned to release 131.
+    license_evidence:
+    - url: https://www.rhea-db.org/help/license-disclaimer
+      scope: Rhea database data, including the verified release-131 original.
+    - url: https://doi.org/10.1093/nar/gkab1016
+      scope: The database paper also states that Rhea data are CC BY 4.0.
+  dataset_creators:
+  - name: Swiss-Prot Group, SIB Swiss Institute of Bioinformatics
+    creator_type: Organization
+    url: https://www.sib.swiss/swiss-prot
+    role: Creator
+    attribution_note: Rhea explicitly credits this group with data curation and development; retained as Creator
+      of the unchanged reaction data.
+    evidence_url: https://www.rhea-db.org/help/acknowledgment
+  - name: Elias Farr
+    creator_type: Person
+    url: https://github.com/EliasFarr
+    orcid: https://orcid.org/0000-0002-4441-6513
+    email: null
+    affiliations:
+    - Heidelberg University Hospital
+    role: Publisher
+    attribution_note: Published the unchanged bytes in commit 529e63b; this upload does not establish creation or
+      modification of Rhea data.
+  parent_dataset:
+    '@id': https://ftp.expasy.org/databases/rhea/old_releases/131.tar.bz2
+    name: Rhea release 131 — txt/rhea-reactions.txt.gz
+    creator:
+    - '@type': Organization
+      name: Swiss-Prot Group, SIB Swiss Institute of Bioinformatics
+      url: https://www.sib.swiss/swiss-prot
+    datePublished: '2024-01-24'
+    version: '131'
+    license: CC-BY-4.0
+  croissant_attribution_note: Keep the verified data curator as current Dataset creator for this unchanged copy
+    and also structurally on prov:wasDerivedFrom.creator. Elias Farr is only Publisher of the copy.
+  distribution_metadata:
+    filename: rhea-reactions.txt
+    encoding_format: text/plain
+    encoding: UTF-8
+    content_url: https://raw.githubusercontent.com/biocypher/metalinks/529e63bdface008a6cbfc67dd2933f1f71d7966f/data/rhea/rhea-reactions.txt
+    content_size_bytes: 14296889
+    sha256: c02e3eace93462985ffa0729b2174112b7fda0a7d9903db9a292e2262923fac9
+    record_count: 65080
+    field_count: 4
+    populated_field_count: 4
+    fields:
+    - name: ENTRY
+      description: 'Unique Rhea reaction identifier, including the RHEA: prefix; preserve the exact identifier.'
+      examples:
+      - RHEA:10000
+      - RHEA:10001
+      - RHEA:10002
+      non_empty_rows: 65080
+    - name: DEFINITION
+      description: Chemical reaction definition using participant names and the authored direction symbol.
+      examples:
+      - H2O + pentanamide = NH4(+) + pentanoate
+      - H2O + pentanamide => NH4(+) + pentanoate
+      - NH4(+) + pentanoate => H2O + pentanamide
+      non_empty_rows: 65080
+    - name: EQUATION
+      description: ChEBI participant equation; preserve stoichiometry, symbols and participant spelling.
+      examples:
+      - CHEBI:15377 + CHEBI:16459 = CHEBI:28938 + CHEBI:31011
+      - CHEBI:15377 + CHEBI:16459 => CHEBI:28938 + CHEBI:31011
+      - CHEBI:28938 + CHEBI:31011 => CHEBI:15377 + CHEBI:16459
+      non_empty_rows: 65080
+    - name: ENZYME
+      description: Optional EC annotation text. Multiple EC numbers can occupy a line or continuation lines; blank
+        does not mean no enzyme exists.
+      examples:
+      - 3.5.1.50
+      - 5.99.1.1
+      - 1.5.3.6
+      non_empty_rows: 7347
+  format_notes:
+  - 'Verified format name: KEGG text format, specifically KEGG REACTION format. Rhea explicitly names this
+    format in its official FTP TXT README; the connection is documented, not merely inferred from appearance.'
+  - Fixed-width keys occupy the first 12 characters; values follow. Records end with ///.
+  - 'Exactly four authored keys: ENTRY, DEFINITION, EQUATION, ENZYME. Seven indented continuation lines belong to
+    ENZYME; they are not extra fields.'
+  - ENTRY, DEFINITION and EQUATION are populated in all 65,080 records; ENZYME is populated in 7,347 records. No
+    duplicate ENTRY IDs.
+  - 'Equations: 16,270 =, 32,540 =>, 16,270 <=>; no literal <= equations.'
+  - These four source fields differ from the adapter-produced ENTRY/CHEBI_ID/EQUATION_SYMBOL/POSITION participant
+    table. ENZYME is not consumed by the adapter.
+  format_evidence:
+    official_readme_url: https://ftp.expasy.org/databases/rhea/txt/README.txt
+    official_readme_sha256: 3f743c62a3a8f9dc05420b80cfc14e8d367191e1c61278fc46b615ebd29b7ff5
+    official_readme_bytes: 806
+    release_131_readme_match: The current README hash and byte count match the archived 131/txt/README.txt
+      recorded during the release comparison; the statement also applies to the consumed release.
+    referenced_specification: https://www.genome.jp/kegg/docs/dbentry.html
+    referenced_reaction_documentation: https://www.genome.jp/kegg/document/help_bget_reaction.html
+    provider_status: Rhea retains TXT for backwards compatibility with older parsers and recommends its other
+      distribution formats. This is a Rhea-specific statement, not evidence that KEGG has retired the format.
+    platform_investigation: sdlc_docs/b_design/frontend/kegg_flat_file_upload_investigation.md
+  upload_preparation:
+    status: Documented only; no derivative created and originals preserved.
+    concrete_gap: Current TXT upload code validates CSV/TSV tables with at least two unique nonblank headers. The
+      Rhea tagged-record format does not satisfy this contract.
+    proposed_representation: For a separate upload derivative, parse every ///-terminated record into ENTRY, DEFINITION,
+      EQUATION, ENZYME; preserve all seven ENZYME continuation lines, blanks and exact values. Use UTF-8 CSV quoting
+      for embedded newlines. Verify all 65,080 complete parsed records against the source before use.
+    provenance_requirement: Describe that CSV as a Modified derivative of this exact TXT, assign its actual preparer
+      as Creator, compute a new hash, and use its own exact content URL. Do not retain the TXT checksum or label
+      the CSV an unmodified copy.
+    alternative: Describe the exact TXT through separately authored Croissant metadata with an appropriate extraction
+      representation; current tabular browser generation does not establish support for this format.
+- id: rhea_uniprot_mapping
+  review_status: Complete ordered biological records match official release 131; reserialization is verified. Required
+    Creator of prepared version remains unresolved.
+  basic_dataset_info:
+    source_dataset_file_or_folder: data/rhea/rhea2uniprot_human.tsv
+    dataset_name: Rhea–Swiss-Prot mappings — MetaLinks indexed CSV
+    description: |-
+      MetaLinks CSV despite its .tsv filename: 359,633 Rhea–UniProtKB/Swiss-Prot mappings. All four biological columns match release 131 in order; an unnamed zero-based row index is added. No human-only filtering is evident, and non-human accessions are present. Release date: 2024-01-24; first MetaLinks publication: 2024-03-24. The original preparation route and preparer are unverified.
+
+      License:
+      - Upstream Rhea data: CC BY 4.0, per Rhea License & Disclaimer.
+      - No separate MetaLinks data license verified for the reserialization.
+    license: null
+    license_form_option: License unspecified
+    license_note: Upstream data license is verified as CC-BY-4.0. No explicit separate licensing of the added-index
+      CSV version was found; do not silently apply MetaLinks software terms.
+    source_relationship: Modified derivative
+    parent_dataset_url: https://ftp.expasy.org/databases/rhea/old_releases/131.tar.bz2
+    parent_dataset_url_note: 'Scope: archive member 131/tsv/rhea2uniprot_sprot.tsv, not TrEMBL.'
+    changes_from_parent: Reserializes the four official TSV columns as comma-separated CSV and prepends an unnamed
+      sequential index 0–359632. All 359,633 biological records, headers and their order match release 131 exactly
+      after excluding the index column. The filename suggests human-only coverage, but no species filtering is present
+      in this comparison. Historical preparation route is unverified.
+    dataset_landing_page: https://github.com/biocypher/metalinks/blob/529e63bdface008a6cbfc67dd2933f1f71d7966f/data/rhea/rhea2uniprot_human.tsv
+    dataset_version: 131-metalinks-529e63bdface
+    dataset_version_basis: Constructed tracking label combining independently matched Rhea release 131 and the first
+      MetaLinks commit containing these bytes. Not an official Rhea derivative release.
+    date_published: '2024-03-24'
+    date_published_basis: First repository publication; upstream release date is 2024-01-24.
+    citation: |-
+      @article{Bansal2022Rhea,
+        author = {Bansal, Parit and Morgat, Anne and Axelsen, Kristian B and Muthukrishnan, Venkatesh and Coudert, Elisabeth and Aimo, Lucila and Hyka-Nouspikel, Nevila and Gasteiger, Elisabeth and Kerhornou, Arnaud and Neto, Teresa Batista and Pozzato, Monica and Blatter, Marie-Claude and Ignatchenko, Alex and Redaschi, Nicole and Bridge, Alan},
+        title = {Rhea, the reaction knowledgebase in 2022},
+        journal = {Nucleic Acids Research},
+        year = {2022},
+        volume = {50},
+        number = {D1},
+        pages = {D693--D700},
+        doi = {10.1093/nar/gkab1016},
+        url = {https://doi.org/10.1093/nar/gkab1016},
+        note = {Database reference; consumed data independently verified as release 131, 2024-01-24. Not a publication of the modified MetaLinks CSV.}
+      }
+    citation_scope: Citation describes upstream Rhea only; it does not claim publication of the indexed MetaLinks
+      CSV.
+    license_evidence:
+    - url: https://www.rhea-db.org/help/license-disclaimer
+      scope: Verified upstream Rhea data terms; separate additions lack an explicit data license.
+  dataset_creators:
+  - name: Elias Farr
+    creator_type: Person
+    url: https://github.com/EliasFarr
+    orcid: https://orcid.org/0000-0002-4441-6513
+    email: null
+    affiliations:
+    - Heidelberg University Hospital
+    role: Publisher
+    attribution_note: First publication of this prepared CSV; upload and generic data-curation credit do not independently
+      establish who performed this reserialization.
+  - name: Swiss-Prot Group, SIB Swiss Institute of Bioinformatics
+    creator_type: Organization
+    url: https://www.sib.swiss/swiss-prot
+    role: Upstream creator
+    attribution_note: Curator of the identified parent Rhea table; place structurally on prov:wasDerivedFrom.creator,
+      not in this derivative Creator list.
+    evidence_url: https://www.rhea-db.org/help/acknowledgment
+  required_creator: null
+  creator_investigation: Searched all local-ref historical path inventories and code histories for rhea2uniprot,
+    rhea-reactions and to_csv. The only older rhea/adapter.py is an empty blob. No preparing script, authored update
+    or explicit conversion explanation was found for this CSV. Elias Farr authored its addition; the paper credits
+    E.F., A.D. and D.D. for data curation generally, which does not identify this file preparer.
+  parent_dataset:
+    '@id': https://ftp.expasy.org/databases/rhea/old_releases/131.tar.bz2
+    name: Rhea release 131 — tsv/rhea2uniprot_sprot.tsv
+    creator:
+    - '@type': Organization
+      name: Swiss-Prot Group, SIB Swiss Institute of Bioinformatics
+      url: https://www.sib.swiss/swiss-prot
+    version: '131'
+    datePublished: '2024-01-24'
+    license: CC-BY-4.0
+  distribution_metadata:
+    filename: rhea2uniprot_human.tsv
+    encoding_format: text/csv
+    encoding: UTF-8
+    content_url: https://raw.githubusercontent.com/biocypher/metalinks/529e63bdface008a6cbfc67dd2933f1f71d7966f/data/rhea/rhea2uniprot_human.tsv
+    content_size_bytes: 10332479
+    sha256: 0dc75d6ab99984d84771d1ec0cafcbc832813ddd4a6f8e78ec094365936c0649
+    record_count: 359633
+    field_count: 5
+    populated_field_count: 5
+    fields:
+    - name: ''
+      description: Unnamed stored zero-based row index (0–359632). The source header is empty; any upload header
+        must be marked as generated.
+      examples:
+      - '0'
+      - '1'
+      - '2'
+      non_empty_rows: 359633
+      unique_nonblank_values: 359633
+      suggested_generated_name: source_row_index
+      generated_name_note: 'Suggested name only; the original first header is empty. pandas reads it as Unnamed:
+        0. This is not an authored column name.'
+    - name: RHEA_ID
+      description: 'Rhea reaction identifier without the RHEA: prefix; used by the adapter to join reaction participants.'
+      examples:
+      - '10008'
+      - '10012'
+      - '10013'
+      non_empty_rows: 359633
+      unique_nonblank_values: 19261
+    - name: DIRECTION
+      description: 'Upstream direction code: UN (undefined), LR (left to right), RL (right to left). The adapter
+        does not use this column for direction.'
+      examples:
+      - UN
+      - LR
+      - RL
+      non_empty_rows: 359633
+      unique_nonblank_values: 3
+    - name: MASTER_ID
+      description: Rhea identifier for the corresponding undefined-direction master reaction; not always identical
+        to RHEA_ID.
+      examples:
+      - '10008'
+      - '10012'
+      - '10016'
+      non_empty_rows: 359633
+      unique_nonblank_values: 12174
+    - name: ID
+      description: 'UniProtKB/Swiss-Prot accession. Includes non-human proteins; the adapter prefixes uniprot: when
+        generating targets.'
+      examples:
+      - O17433
+      - O34564
+      - P0C0L2
+      non_empty_rows: 359633
+      unique_nonblank_values: 230436
+  format_notes:
+  - Comma delimiter despite .tsv extension. Five stored columns, four nonblank authored headers; every column has
+    359,633 nonblank values.
+  - Index equals the row number throughout. Zero duplicate full rows and zero duplicate four-column biological rows.
+  - 'Direction counts: UN 312,523; LR 40,548; RL 6,562. No BI records.'
+  - 'No embedded list separator inferred: each row contains one Rhea-to-accession mapping.'
+  - O17433 is Dirofilaria immitis (taxon 6287); O34564 is Bacillus subtilis strain 168 (224308); P0C0L2 is Escherichia
+    coli K12 (83333), per UniProt REST records checked during review.
+  upload_preparation:
+    status: No upload artifact created.
+    concrete_gap: Renaming a byte-identical copy to .csv fixes extension selection but leaves the empty first header
+      for explicit review.
+    procedure: Use a separately named .csv copy to preserve the original .tsv file. Record byte equality if only
+      renaming. Explicitly review the unnamed index; if renaming its header to source_row_index, identify it as
+      generated and hash/document the resulting derivative artifact. Never silently call that header authored.
+    size_note: The full source is over 1 MiB. Current tabular upload strategies allow bounded complete-row samples;
+      inference samples do not replace the exact full-file distribution or source-wide counts.
+- id: hmdb_mapping
+  review_status: Exact source checksum and historical/public bytes verified. Existing export is reusable only after
+    provenance/Creator review; no metadata modified here.
+  basic_dataset_info:
+    source_dataset_file_or_folder: data/mapping_tables/hmdb_mapping.csv
+    dataset_name: HMDB mapping (MetaLinks local table)
+    description: |-
+      MetaLinks table of 217,920 HMDB accessions and optional PubChem, KEGG and ChEBI identifiers. The active file matches the reusable Croissant checksum and first-commit bytes. Existing metadata reports a complete match to HMDB 5.0 XML after ChEBI prefixing; that XML comparison was not independently repeated here. Original preparation authorship remains unresolved.
+
+      License:
+      - Existing metadata declares CC BY-NC 4.0; the precise license was not independently reverified here.
+      - HMDB About requires permission for commercial redistribution.
+      - MetaLinks software terms do not establish this table's data license.
+    license: null
+    license_form_option: License unspecified
+    license_note: Existing export declares CC-BY-NC-4.0; retain that recorded assertion for review. HMDB About currently
+      supports a commercial-permission restriction; direct license pages returned HTTP 403, so the exact CC identifier
+      was not reverified.
+    source_relationship: Modified derivative
+    parent_dataset_url: https://hmdb.ca/system/downloads/current/hmdb_metabolites.zip
+    parent_dataset_url_note: Mutable URL from existing export; exact parent ZIP is only identified there by SHA-256
+      260ffcfa1e284de1390866aaaf5694b13a6dd68f7b77a6587669c6fffb59340b. Do not claim current downloads are the same
+      historical input.
+    changes_from_parent: 'Existing metadata reports extraction of accession, PubChem, KEGG and ChEBI into four columns,
+      CHEBI: prefixes, and retention of all 217,920 XML rows in order including whitespace in 35 KEGG identifiers.
+      Complete XML comparison is prior recorded evidence, not independently repeated in this review.'
+    dataset_landing_page: https://github.com/biocypher/metalinks/blob/37a0d2ddc585d01357b41f56b6a58558f7b2dff8/data/mapping_tables/hmdb_mapping.csv
+    dataset_version: 5.0-metalinks-37a0d2ddc585
+    dataset_version_basis: Inherited constructed label combining asserted HMDB 5.0 and first MetaLinks commit; HMDB
+      XML release not independently reverified here.
+    date_published: '2023-03-22'
+    date_published_basis: First repository commit, not upstream release date.
+    citation: 'Wishart DS, Guo A, Oler E, Wang F, Anjum A, Peters H, Dizon R, Sayeeda Z, Tian S, Lee BL, Berjanskii
+      M, Mah R, Yamamoto M, Jovel J, Torres-Calzada C, Hiebert-Giesbrecht M, Lui VW, Varshavi D, Varshavi D, Allen
+      D, Arndt D, Khetarpal N, Sivakumaran A, Harford K, Sanford S, Yee K, Cao X, Budinski Z, Liigand J, Zhang L,
+      Zheng J, Mandal R, Karu N, Dambrova M, Schiöth HB, Greiner R, Gautam V. HMDB 5.0: the Human Metabolome Database
+      for 2022. Nucleic Acids Res. 2022 Jan 7;50(D1):D622-D631. doi: 10.1093/nar/gkab1062. PMID: 34986597; PMCID:
+      PMC8728138.'
+    license_evidence:
+    - url: https://www.hmdb.ca/about
+      scope: HMDB data redistribution for commercial purposes requires permission; exact CC-BY-NC-4.0 statement
+        in existing export was not independently located in this review.
+  dataset_creators:
+  - name: Elias Farr
+    creator_type: Person
+    url: https://github.com/EliasFarr
+    orcid: https://orcid.org/0000-0002-4441-6513
+    email: null
+    affiliations:
+    - Heidelberg University Hospital
+    role: Publisher
+    attribution_note: Authored first file-addition commit. No demonstrated exact-table transformation authorship.
+  - name: Human Metabolome Database (HMDB)
+    creator_type: Organization
+    role: Upstream creator
+    url: https://hmdb.ca
+    attribution_note: Retain structurally on prov:wasDerivedFrom.creator; does not satisfy the prepared CSV Creator
+      requirement.
+  required_creator: null
+  creator_investigation: 'Reviewed all historical candidate paths, commit 37a0d2d and initial_parser/metabolites.py
+    from 1fe6ae0. The earlier Elias Farr XML parser extracts overlapping identifiers, but emits eight differently
+    ordered columns, trims values and does not add CHEBI: prefixes. It is not demonstrated to produce this four-column
+    file. File upload plus related parser authorship does not prove creation of the exact table.'
+  reuse_existing_metadata:
+    path: /home/ecarreno/Downloads/BioCypher Pipelines/Metalinks/datasets metadata/hmdb_mapping_croissant.jsonld
+    metadata_sha256: ff6e5267b71a030200361607c5030d1f446bc2399b9804f8b760408857cb5c15
+    source_checksum_matches: true
+    source_byte_count_matches: true
+    exact_record_set_field_names:
+    - pubchem_id
+    - accession
+    - kegg_id
+    - chebi_id
+    creator_present: false
+    publisher_present: true
+    parent_creator_present: true
+    blockers:
+    - Required current Dataset Creator is absent. Publisher and upstream Creator do not substitute for Creator.
+    - Prior HMDB 5.0 full-XML comparison is recorded in metadata but has not been independently repeated here.
+    - Review exact data-license evidence and mutable parent URL before reusing provenance as fully verified.
+    action: Reuse the existing field/distribution structure after factual attribution is resolved; do not regenerate
+      merely because Rhea uses it, invent a Creator, or weaken validation.
+  distribution_metadata:
+    filename: hmdb_mapping.csv
+    encoding_format: text/csv
+    encoding: UTF-8
+    content_url: https://raw.githubusercontent.com/biocypher/metalinks/37a0d2ddc585d01357b41f56b6a58558f7b2dff8/data/mapping_tables/hmdb_mapping.csv
+    content_size_bytes: 4320521
+    sha256: c16756234fcbc24a8effe20296142502634839e1fa94208caeb791fd86ae0e83
+    record_count: 217920
+    field_count: 4
+    populated_field_count: 4
+    fields:
+    - name: pubchem_id
+      description: Optional PubChem Compound identifier associated with the HMDB metabolite; preserve source identifier
+        spelling.
+      examples:
+      - '92105'
+      - '428'
+      - '58'
+      non_empty_rows: 104230
+      unique_nonblank_values: 103682
+    - name: accession
+      description: HMDB metabolite accession including all leading zeros; unique across this table.
+      examples:
+      - HMDB0000001
+      - HMDB0000002
+      - HMDB0000005
+      non_empty_rows: 217920
+      unique_nonblank_values: 217920
+    - name: kegg_id
+      description: 'Optional KEGG compound identifier. Preserve whitespace: 35 cells contain leading or trailing
+        whitespace.'
+      examples:
+      - C01152
+      - C00986
+      - C00109
+      non_empty_rows: 6814
+      unique_nonblank_values: 5908
+    - name: chebi_id
+      description: 'Optional ChEBI identifier with CHEBI: prefix; adapter lookup key. Repeated keys can map to different
+        HMDB accessions.'
+      examples:
+      - CHEBI:50599
+      - CHEBI:15725
+      - CHEBI:30831
+      non_empty_rows: 13701
+      unique_nonblank_values: 13562
+  format_notes:
+  - Comma-separated UTF-8 CSV; 217,920 records, four authored and populated columns; zero duplicate complete rows.
+  - 13,701 nonblank ChEBI values represent 13,562 unique keys; 137 keys have conflicting HMDB accessions. The adapter
+    dictionary keeps the last row for each key.
+  - Blank identifier values are missing values, not false flags. HMDB accessions retain leading zeros.
+  parent_dataset:
+    '@id': https://hmdb.ca/system/downloads/current/hmdb_metabolites.zip
+    creator:
+    - '@type': sc:Organization
+      name: Human Metabolome Database (HMDB)
+      url: https://hmdb.ca
+verification_evidence:
+  archive_url: https://ftp.expasy.org/databases/rhea/old_releases/131.tar.bz2
+  archive_note: Streamed official archive and extracted named members for comparisons; tar directory timestamps
+    were not treated as publication dates.
+  archive_members:
+  - member: 131/ctfiles/README.txt
+    bytes: 1339
+    sha256: 2d49854117ce9c69d52b64e8c05c45a400463457895f6229284e4ef90fb73e19
+  - member: 131/rdf/README.txt
+    bytes: 1095
+    sha256: c73c1e98a5fc392fdd2fd91aa986319f5fa015f6dfde55481eb05a8d0e6b0efc
+  - member: 131/txt/README.txt
+    bytes: 806
+    sha256: 3f743c62a3a8f9dc05420b80cfc14e8d367191e1c61278fc46b615ebd29b7ff5
+  - member: 131/txt/rhea-reactions.txt.gz
+    bytes: 1404366
+    sha256: 0051a8dc9f8085bf0d4b2360ca67d489a6141dac15064c14d455914ddd73d8cb
+  - member: 131/biopax/README.txt
+    bytes: 775
+    sha256: 7ec4e8db3e113ffea23b18567113ab85d8739d579b93b525767d00e5d4457200
+  - member: 131/tsv/README.txt
+    bytes: 2236
+    sha256: 887086629891429e0a410f320ae53afd2acca104342fda7219805bca295538c8
+  - member: 131/tsv/rhea2uniprot_sprot.tsv
+    bytes: 7926157
+    sha256: 70ff67c4a6a5a2aad123479b442f12b32ce23d2e89a96a4bb5b68f943e036fc6
+  - member: 131/rhea-release.properties
+    bytes: 53
+    sha256: 4c27af457b6ab16754ac5f45a11f663d7de260eddabd7cfe4f2c307b2d99aaac
+  release_properties:
+    member: 131/rhea-release.properties
+    rhea.release.number: '131'
+    rhea.release.date: '2024-01-24'
+  reaction_comparison:
+    member: 131/txt/rhea-reactions.txt.gz
+    operation: gzip-decompress official member, then compare every byte to active MetaLinks TXT and compute SHA-256
+      independently.
+    sha256_decompressed: c02e3eace93462985ffa0729b2174112b7fda0a7d9903db9a292e2262923fac9
+    same_bytes: true
+    same_size: true
+  mapping_comparison:
+    member: 131/tsv/rhea2uniprot_sprot.tsv
+    operation: Parse full provider TSV and full MetaLinks CSV as strings; compare complete ordered headers and records
+      after excluding only CSV index column. Verify added index equals every zero-based row number.
+    biological_headers_equal: true
+    ordered_biological_records_equal: true
+    records_compared: 359633
+    byte_equal: false
+    content_scope: All four biological columns; format, delimiter, extra column and full-file bytes differ.
+    historical_route_proven: false
+  source_history:
+    scope: All locally available refs and complete historical filename inventory, followed by candidate code/initial_parser
+      histories. No reliance on path-specific --follow alone.
+    earlier_rhea_adapter: rhea/adapter.py introduced at 3c3804dc57c9e1179b7054d3d77afc038b90a9cc is an empty blob;
+      deleted in f2a1b5d. No earlier Rhea data path found.
+    first_rhea_files_commit: 529e63bdface008a6cbfc67dd2933f1f71d7966f
+    first_hmdb_mapping_commit: 37a0d2ddc585d01357b41f56b6a58558f7b2dff8
+    all_three_local_files_equal_first_commit_bytes: true
+    all_three_local_files_equal_pinned_public_raw_bytes: true
+    hmdb_related_parser: https://github.com/biocypher/metalinks/blob/1fe6ae0218509378c9146ea31c95d70f7babbefd/initial_parser/metabolites.py
+  species_evidence:
+  - https://rest.uniprot.org/uniprotkb/O17433.json
+  - https://rest.uniprot.org/uniprotkb/O34564.json
+  - https://rest.uniprot.org/uniprotkb/P0C0L2.json
+  attribution_evidence:
+  - https://www.rhea-db.org/help/acknowledgment
+  - https://www.expasy.org/resources/rhea
+  - https://doi.org/10.1093/bib/bbae347
+  platform_evidence:
+  - src/core/dataset/upload/tabular_text.py
+  - src/core/dataset/upload/limits.py
+  - src/core/dataset/upload/capabilities.py
+  - src/core/dataset/examples.py
+  isolated_processing_check:
+    method: Executed the unmodified parser functions via AST extraction, then reproduced the active pandas join/filter/deduplication
+      operations on all three files. Did not run the whole graph or contact runtime data sources.
+    pandas_version: 2.3.3
+    parsed_reaction_entries: 65080
+    participant_rows: 316516
+    inner_join_rows: 1763658
+    rows_after_ID_CHEBI_dedup: 1256979
+    rows_after_HMDB_mapping: 309061
+    unique_HMDB_UniProt_pairs: 309061
+    directions:
+      producing: 177324
+      degrading: 131737
+    limitation: Observed local calculation, not end-to-end BioCypher validation. Direction semantics are subject
+      to the source-code issues above.
+validation_status:
+  inventory_yaml: Checked by safe_load plus source hashes/counts/form length assertions.
+  croissant_structural_validation: 'Not run for Rhea: no Croissant generated. Inventory validity is not Croissant
+    conformance.'
+  factual_provenance: Reaction data and mapping biological records match provider release 131. Original historical
+    download/preparation route is not proven.
+  blocking_errors:
+  - Prepared Rhea indexed CSV lacks a verified Creator for this exact version.
+  - Reusable hmdb_mapping Croissant lacks required current Dataset Creator.
+  - Structured reaction TXT cannot be treated as an ordinary tabular TXT by current browser generation.
+  advisory_warnings:
+  - Preserve GPL-3.0 versus MIT software discrepancy.
+  - Prepared mapping licensing and HMDB exact license evidence need review.
+  - Constructed versions and repository dates must remain labelled as such.
+  - No human-only coverage claim for the mapping file.
+  - Large tabular samples do not replace source-wide inventory verification.
+unresolved_questions:
+- Who performed the Rhea mapping TSV-to-indexed-CSV preparation? No explicit preparation record found.
+- Who created the exact four-column HMDB CSV? The related historical parser does not demonstrate the exact transformation.
+- Which explicit data terms apply to MetaLinks-specific additions and the HMDB table, beyond verified upstream statements?
+- Which metadata/extraction representation should describe the original tagged TXT, or should a separately identified
+  CSV derivative be prepared?

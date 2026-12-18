@@ -60,7 +60,11 @@ def reconcile_generated_metadata(
         file_object["contentSize"] = str(entry.original_size)
         file_object["sha256"] = entry.original_sha256
         logical_encoding = (
-            "text/csv" if entry.logical_format == "csv" else "text/tab-separated-values"
+            "text/plain"
+            if entry.logical_format == "kegg"
+            else "text/csv"
+            if entry.logical_format == "csv"
+            else "text/tab-separated-values"
         )
         file_object["encodingFormat"] = (
             [logical_encoding, "application/gzip"]

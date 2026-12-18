@@ -5343,7 +5343,8 @@
             "type": "string",
             "enum": [
               "csv",
-              "tsv"
+              "tsv",
+              "kegg"
             ],
             "title": "Logical Format"
           },

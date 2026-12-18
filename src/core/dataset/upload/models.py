@@ -39,7 +39,7 @@ class UploadInventoryEntry:
     entry_id: str
     relative_path: str
     original_size: int
-    logical_format: Literal["csv", "tsv"]
+    logical_format: Literal["csv", "tsv", "kegg"]
     artifact_mode: Literal["complete", "sample"]
     strategy: str
     declared_artifact_size: int = 0

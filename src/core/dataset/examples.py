@@ -18,6 +18,7 @@ class ExampleSource:
     delimiter: str = ","
     compressed: bool = False
     max_bytes: int = 1024 * 1024
+    format: str = "delimited"
 
 
 def collect_examples(values: Iterable[str], count: int = 1) -> list[str]:
@@ -71,6 +72,13 @@ def add_field_examples(
         extract = mapping.get("extract")
         column = extract.get("column") if isinstance(extract, dict) else None
         if (
+            isinstance(file_id, str)
+            and file_id in sources
+            and sources[file_id].format == "kegg"
+            and not extract
+        ):
+            column = field.get("name")
+        if (
             not isinstance(file_id, str)
             or file_id not in sources
             or not isinstance(column, str)
@@ -107,6 +115,21 @@ def add_field_examples(
 def _read_examples(
     source: ExampleSource, columns: set[str]
 ) -> tuple[dict[str, str], set[str]]:
+    if source.format == "kegg":
+        from src.core.dataset.kegg import read_rhea_records
+
+        if source.path.stat().st_size > source.max_bytes:
+            raise ValueError("KEGG example source exceeds its byte budget.")
+        values: dict[str, str] = {}
+        seen: set[str] = set()
+        with source.path.open(encoding="utf-8-sig", newline="") as handle:
+            for record in read_rhea_records(handle):
+                for field in record:
+                    seen.add(field.name)
+                    example = collect_examples([field.value])
+                    if field.name in columns and field.name not in values and example:
+                        values[field.name] = example[0]
+        return values, columns - seen
     opener = gzip.open if source.compressed else open
     with opener(source.path, "rt", encoding="utf-8-sig", newline="") as handle:
         reader = csv.reader(

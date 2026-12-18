@@ -149,6 +149,16 @@ uv run cli.py adapter direct --name "My Adapter" --description "..." --version "
 
 Run `uv run cli.py adapter --help` or `uv run cli.py dataset --help` for the full flag list of each mode.
 
+Uncompressed Rhea reaction TXT files in KEGG text format are supported by the
+native dataset generator (`--generator native` or `--generator auto`). In the
+browser, selecting one runs a complete local statistics scan and shows record
+counts, duplicate findings, field coverage and the original SHA-256. Only a
+bounded sample of complete records is sent for metadata generation; the server
+does not calculate sample-based dataset statistics. The original file is not
+converted or edited. Croissant describes its distribution and fields with small
+examples, without embedding the records or claiming executable KEGG extraction.
+See the [KEGG inspection design and implementation notes](sdlc_docs/b_design/frontend/kegg_flat_file_upload_investigation.md).
+
 Adapter generation sets `componentType` to `adapter` automatically and accepts
 optional `Primary` / `Secondary` granularity through the UI, CLI, API, and YAML.
 See [component classification and the STITCH frontend walkthrough](docs/adapter_classification.md)

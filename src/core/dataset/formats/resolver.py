@@ -7,12 +7,14 @@ from pathlib import Path
 from src.core.dataset.formats.base import FormatHandler
 from src.core.dataset.formats.csv import CsvFormatHandler
 from src.core.dataset.formats.csv_gz import CsvGzFormatHandler
+from src.core.dataset.formats.kegg import KeggFormatHandler
 from src.core.dataset.formats.parquet import ParquetFormatHandler
 from src.core.dataset.formats.tsv import TsvFormatHandler
 from src.core.dataset.formats.tsv_gz import TsvGzFormatHandler
 from src.core.shared.errors import UnsupportedFormatError
 
 FORMAT_HANDLERS: list[FormatHandler] = [
+    KeggFormatHandler(),
     CsvGzFormatHandler(),
     TsvGzFormatHandler(),
     CsvFormatHandler(),

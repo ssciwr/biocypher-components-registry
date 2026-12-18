@@ -266,18 +266,25 @@ def _generate_and_reconcile(
         creators=options.creators,
     )
     requested_generator = options.generator
+    has_kegg = any(entry.logical_format == "kegg" for entry in session.entries.values())
+    if has_kegg and requested_generator == "croissant-baker":
+        raise UploadSessionError("KEGG text requires the native metadata generator.")
     if requested_generator == "auto":
         selected, _ = select_generator(request)
         generator_name = selected.name
     else:
         generator_name = requested_generator
+    if has_kegg and generator_name != "native":
+        raise UploadSessionError(
+            "The selected file combination is not supported by the native KEGG path."
+        )
     if generator_name not in {"croissant-baker", "native"}:
         raise UploadSessionError("No supported generator was selected.")
     try:
         result = execute_dataset_request(request=request, generator=generator_name)
     except RuntimeError as exc:
         raise UploadSessionError(
-            "Dataset generation failed. Verify the selected CSV/TSV source and metadata."
+            "Dataset generation failed. Verify the selected source and metadata."
         ) from exc
     document = result.document or _load_bounded_json(output_path)
     sources = {}
@@ -291,6 +298,7 @@ def _generate_and_reconcile(
                 delimiter="\t" if entry.logical_format == "tsv" else ",",
                 compressed=entry.compression == "gzip",
                 max_bytes=MAX_ARTIFACT_BYTES,
+                format="kegg" if entry.logical_format == "kegg" else "delimited",
             )
     example_warnings = add_field_examples(document, sources)
     reconciled = reconcile_generated_metadata(document, session)

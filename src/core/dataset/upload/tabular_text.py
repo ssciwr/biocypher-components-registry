@@ -58,6 +58,19 @@ def prepare_text_artifacts(session: UploadSession) -> None:
         if entry.compression is not None:
             raise UploadSessionError("Compressed TXT uploads are not supported.")
         source = session.input_root / entry.generation_path
+        if entry.logical_format == "kegg":
+            from src.core.dataset.kegg import read_rhea_records
+
+            if source.stat().st_size > MAX_ARTIFACT_BYTES:
+                raise UploadSessionError("KEGG artifact exceeds the upload limit.")
+            try:
+                with source.open(encoding="utf-8-sig", newline="") as handle:
+                    for _record in read_rhea_records(handle):
+                        pass
+            except (UnicodeError, ValueError) as exc:
+                raise UploadSessionError(f"Invalid KEGG source: {exc}") from exc
+            # Keep tagged text intact; only tabular TXT needs generator aliases.
+            continue
         validate_text_table(source, entry.logical_format, entry.relative_path)
         if entry.artifact_relative_path is not None:
             continue

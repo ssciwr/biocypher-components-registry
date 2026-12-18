@@ -9,8 +9,42 @@ import {
 } from './datasetUpload'
 import { createGzipSample } from './gzipSampling'
 import { emptyDataset } from './options'
+import { inspectRheaFile } from './kegg'
 
 describe('browser dataset preparation', () => {
+  it('uploads cached complete-record KEGG samples without sending full-file statistics', async () => {
+    vi.useFakeTimers()
+    const text = Array.from({ length: 6000 }, (_, id) => `ENTRY       RHEA:${id}\nDEFINITION  ${'x'.repeat(160)}\n///\n`).join('')
+    const file = new File([text], 'rhea-reactions.txt')
+    const kegg = await inspectRheaFile(file)
+    vi.stubGlobal('Worker', class {
+      onmessage?: (event: { data: { id: string; sha256: string } }) => void
+      postMessage({ id }: { id: string }) { this.onmessage?.({ data: { id, sha256: 'a'.repeat(64) } }) }
+      terminate() {}
+    })
+    const fetchMock = vi.fn(async (url: string) => new Response(JSON.stringify(
+      url === '/api/v1/metadata/upload-sessions' ? { kind: 'session', session_id: 'test', token: 'token' }
+        : url.endsWith('/test') ? { status: 'complete', result: { metadata: {}, warnings: [] } } : { status: 'ok' },
+    ), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    const pending = generateDatasetFromSelection({ ...emptyDataset,
+      creators: [{ id: 'group', name: 'Group', creatorType: 'Organization', affiliation: '', email: '', orcid: '', url: '' }],
+      sourceSelection: { kind: 'file', name: file.name, entries: [{ file, relativePath: file.name,
+        txtInspection: { format: 'kegg', detected: true, preview: [], kegg },
+      }] },
+    })
+    await vi.runAllTimersAsync()
+    await pending
+    const admission = (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body as string
+    const inventory = JSON.parse(admission)
+    expect(inventory.entries[0]).toMatchObject({ logical_format: 'kegg', strategy: 'kegg-complete-records-v1', artifact_mode: 'sample', original_size: file.size })
+    expect(admission).not.toContain('totalRecords')
+    expect(admission).not.toContain('duplicateIdentifiers')
+    const artifact = fetchMock.mock.calls.find(([url]) => url.includes('/artifacts/')) as unknown as [string, RequestInit]
+    expect(artifact[1].body).toBe(kegg.sample)
+    expect((artifact[1].headers as Record<string, string>)['X-Original-SHA256']).toBe(kegg.sha256)
+  })
+
   afterEach(() => {
     vi.useRealTimers()
     vi.unstubAllGlobals()

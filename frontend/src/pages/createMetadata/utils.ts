@@ -5,6 +5,7 @@ import type { Creator, DatasetCreator, DatasetCreatorRole, DatasetDraft, Dataset
 import type { CroissantDocumentEdit } from './uploadedDocumentEditing'
 import { applyCroissantDocumentEdits } from './uploadedDocumentEditing'
 import { dataTypeForExport, dataTypeSelectionValue } from './fieldDataTypes'
+import { isRheaRecordSet } from './keggRecordStructure'
 
 let draftIdCounter = 0
 const jsonIndentSpaces = 2
@@ -569,6 +570,11 @@ export function datasetUIStateDraftFromCroissantFile(
   const recordSet = firstRecord(document.recordSet)
   const distributions = distributionsFromCroissant(document.distribution)
   const recordSets = recordSetsFromCroissant(document.recordSet)
+  for (const projected of recordSets) {
+    if (isRheaRecordSet({ ...dataset, distributions, uploadedDocument: document }, projected)) {
+      projected.sourceFormat = 'rhea-kegg'
+    }
+  }
   const isUploaded = dataset.mode === 'upload'
   if (!isUploaded && distributions.length === 1 && dataset.contentUrl.trim()) {
     distributions[0] = { ...distributions[0]!, contentUrl: dataset.contentUrl }

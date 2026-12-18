@@ -1,11 +1,13 @@
 import Papa, { type ParseResult } from 'papaparse'
+import { inspectRheaFile, looksLikeRhea, type KeggInspection, type KeggProgress } from './kegg'
 
 export type TextFormat = 'csv' | 'tsv'
 export type TextInspection = {
-  format?: TextFormat
+  format?: TextFormat | 'kegg'
   detected: boolean
   preview: string[][]
   error?: string
+  kegg?: KeggInspection
 }
 export const TEXT_DETECTION_BYTES = 256 * 1024
 const TEXT_DETECTION_RECORDS = 50
@@ -38,11 +40,20 @@ export function inspectText(text: string, truncated: boolean, selected?: TextFor
   }
 }
 
-export async function inspectTextFile(file: File, selected?: TextFormat): Promise<TextInspection> {
+export async function inspectTextFile(file: File, selected?: TextFormat, onProgress?: (progress: KeggProgress) => void): Promise<TextInspection> {
   try {
     const bytes = await file.slice(0, TEXT_DETECTION_BYTES).arrayBuffer()
     const truncated = file.size > TEXT_DETECTION_BYTES
     const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes, { stream: truncated })
+    if (looksLikeRhea(text)) {
+      try {
+        const kegg = await inspectRheaFile(file, onProgress)
+        return { format: 'kegg', detected: true, preview: [], kegg,
+          error: kegg.structuralIssues ? 'Resolve the structural problems before generating metadata.' : kegg.sampleError }
+      } catch (error) {
+        return { format: 'kegg', detected: true, preview: [], error: `Inspection incomplete: ${error instanceof Error ? error.message : 'Could not read the file.'}` }
+      }
+    }
     return inspectText(text, truncated, selected)
   } catch {
     return { detected: false, preview: [], error: 'The selected file is not valid UTF-8.' }

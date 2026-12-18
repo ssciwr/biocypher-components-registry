@@ -84,6 +84,7 @@ export type DatasetRecordSetDraft = {
   id: string
   name: string
   sourceFileLabel: string
+  sourceFormat?: 'rhea-kegg'
   uploadedIndex: number
 }
 

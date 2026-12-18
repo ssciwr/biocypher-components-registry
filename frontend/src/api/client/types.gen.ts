@@ -1384,7 +1384,7 @@ export type UploadInventoryEntryRequest = {
     /**
      * Logical Format
      */
-    logical_format: 'csv' | 'tsv';
+    logical_format: 'csv' | 'tsv' | 'kegg';
     /**
      * Compression
      */

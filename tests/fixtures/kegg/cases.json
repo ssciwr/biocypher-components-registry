@@ -1,0 +1,11 @@
+[
+  {"name":"multiline repeated unknown fields","valid":true,"text":"ENTRY       RHEA:00001\nDEFINITION  α + water = product  \nEQUATION    CHEBI:00001 => CHEBI:00002\nENZYME      1.2.3.4\n            2.3.4.5  \nCUSTOM      first\nCUSTOM      second\n///\n"},
+  {"name":"BOM CRLF and absent optional field","valid":true,"text":"﻿ENTRY       RHEA:00002\r\nDEFINITION  unchanged\r\nEQUATION    CHEBI:1 = CHEBI:2\r\n///"},
+  {"name":"blank field is present","valid":true,"text":"ENTRY       RHEA:3\nDEFINITION  \nEQUATION    CHEBI:1 <=> CHEBI:2\nENZYME      \n///\n"},
+  {"name":"missing final terminator","valid":false,"text":"ENTRY       RHEA:4\nDEFINITION  truncated\n"},
+  {"name":"missing identifier","valid":false,"text":"DEFINITION  no identifier\nEQUATION    test\n///\n"},
+  {"name":"next entry without terminator","valid":false,"text":"ENTRY       RHEA:5\nDEFINITION  first\nENTRY       RHEA:6\nDEFINITION  second\n///\n"},
+  {"name":"invalid label","valid":false,"text":"ENTRY       RHEA:7\nthis is not a tagged field\n///\n"},
+  {"name":"empty record","valid":false,"text":"///\n"},
+  {"name":"binary value","valid":false,"text":"ENTRY       RHEA:8\nDEFINITION  binary\u0000\n///\n"}
+]

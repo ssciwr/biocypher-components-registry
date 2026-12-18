@@ -8,7 +8,7 @@ const MAX_FILES = 1_000
 const MAX_ARTIFACT_BYTES = 1 * 1024 * 1024
 const MAX_SESSION_ARTIFACT_BYTES = 50 * 1024 * 1024
 
-type LogicalFormat = 'csv' | 'tsv'
+type LogicalFormat = 'csv' | 'tsv' | 'kegg'
 type Compression = 'gzip' | undefined
 type InventoryEntry = {
   entry_id: string
@@ -26,6 +26,7 @@ type PreparedEntry = {
   entry: InventoryEntry
   file: File
   originalSha256: string
+  kegg?: import('./kegg').KeggInspection
 }
 type SessionResponse = { kind: 'session'; session_id: string; token: string }
 type SessionStatus = {
@@ -79,12 +80,19 @@ export async function generateDatasetFromSelection(
   const plans: PreparedEntry[] = []
   for (const [index, source] of includedEntries.entries()) {
     let format = source.txtInspection?.format
+    let kegg = source.txtInspection?.kegg
     if (source.relativePath.toLowerCase().endsWith('.txt')) {
       const inspection = source.txtInspection ?? await inspectTextInWorker(source.file, source.txtOverride)
       if (!inspection.format || inspection.error) throw new Error(`${source.relativePath}: ${inspection.error ?? 'Choose the separator.'}`)
       format = inspection.format
+      kegg = inspection.kegg
     }
-    plans.push(planEntry(source.file, source.relativePath, index, selection.kind, format))
+    const plan = planEntry(source.file, source.relativePath, index, selection.kind, format)
+    if (format === 'kegg') {
+      if (!kegg?.complete || kegg.structuralIssues || kegg.sampleError) throw new Error('Complete the Rhea inspection and resolve structural problems first.')
+      plan.kegg = kegg
+    }
+    plans.push(plan)
   }
   assertSafeInventory(plans.map((plan) => plan.entry))
   // Finish all local work before consuming scarce server admission capacity.
@@ -241,7 +249,7 @@ function planEntry(
 
 function artifactStrategy(format: LogicalFormat, compression: Compression, sample: boolean) {
   if (compression === 'gzip') return `${format}-gzip-complete-rows-v1`
-  if (sample) return `${format}-complete-rows-v1`
+  if (sample) return format === 'kegg' ? 'kegg-complete-records-v1' : `${format}-complete-rows-v1`
   return 'complete-file-v1'
 }
 
@@ -292,9 +300,14 @@ async function uploadPreparedEntries(
 }
 
 async function prepareEntry(plan: PreparedEntry): Promise<PreparedEntry> {
+  if (plan.entry.logical_format === 'kegg' && plan.kegg) {
+    return { ...plan, originalSha256: plan.kegg.sha256,
+      artifact: plan.entry.artifact_mode === 'sample' ? plan.kegg.sample : plan.file }
+  }
   const originalSha256 = await hashBlob(plan.file, plan.entry.compression !== 'gzip')
   let artifact = plan.file as Blob
   if (plan.entry.artifact_mode === 'sample') {
+    if (plan.entry.logical_format === 'kegg') throw new Error('Complete the KEGG inspection before sampling.')
     artifact = await sampleFileInWorker(plan.file, plan.entry.logical_format, plan.entry.compression === 'gzip')
   }
   return { ...plan, artifact, originalSha256 }
@@ -351,6 +364,7 @@ export function artifactModeForSize(size: number): 'complete' | 'sample' {
 }
 
 function mediaType(format: LogicalFormat) {
+  if (format === 'kegg') return 'text/plain'
   return format === 'csv' ? 'text/csv' : 'text/tab-separated-values'
 }
 

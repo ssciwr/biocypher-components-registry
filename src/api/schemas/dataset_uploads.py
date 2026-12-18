@@ -16,7 +16,7 @@ class UploadInventoryEntryRequest(BaseModel):
     entry_id: str = Field(min_length=1, max_length=64)
     relative_path: str = Field(min_length=1, max_length=1024)
     original_size: int = Field(ge=0)
-    logical_format: Literal["csv", "tsv"]
+    logical_format: Literal["csv", "tsv", "kegg"]
     compression: Literal["gzip"] | None = None
     artifact_mode: Literal["complete", "sample"]
     strategy: str

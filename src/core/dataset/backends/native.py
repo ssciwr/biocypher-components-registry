@@ -156,11 +156,17 @@ class NativeDatasetBuilder:
             warnings.append(f"Missing date published; using '{date_published}'.")
         distributions = []
         record_sets = []
+        used_record_ids: set[str] = set()
         for index, inspection in enumerate(inspections):
             relative = self._relative_to_input(inspection.path, request.input_path)
             file_id = f"file_{index}"
             record_name = _record_name(inspection.path.name)
             record_set_id = _sanitize_id(record_name)
+            suffix = 1
+            while record_set_id in used_record_ids:
+                record_set_id = f"{_sanitize_id(record_name)}_{suffix}"
+                suffix += 1
+            used_record_ids.add(record_set_id)
             file_size = str(inspection.path.stat().st_size)
             sha256 = _compute_file_hash(inspection.path)
             distributions.append(
@@ -183,12 +189,27 @@ class NativeDatasetBuilder:
                 )
                 for field in inspection.fields
             ]
+            if not inspection.is_tabular:
+                for generated, observed in zip(fields, inspection.fields, strict=True):
+                    # A provenance link is not a fabricated CSV extraction rule.
+                    generated["source"].pop("extract", None)
+                    generated["description"] = observed.description
+                    if observed.examples:
+                        generated["examples"] = observed.examples
+                    if observed.repeated:
+                        generated["repeated"] = True
             record_sets.append(
                 build_record_set(
                     name=record_name,
                     fields=fields,
                     record_set_id=record_set_id,
-                    description=f"Records from {inspection.path.name}",
+                    description=(
+                        f"Records from {inspection.path.name}"
+                        if inspection.is_tabular
+                        else "Rhea reaction records in KEGG text format, separated by ///. "
+                        "Field source links identify the original file; executable "
+                        "KEGG extraction instructions are not supplied."
+                    ),
                 )
             )
 

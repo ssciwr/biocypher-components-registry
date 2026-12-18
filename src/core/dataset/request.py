@@ -37,6 +37,7 @@ class InferredField:
     data_type: str
     examples: list[Any] = field(default_factory=list)
     description: str = ""
+    repeated: bool = False
 
 
 @dataclass(slots=True)
@@ -47,6 +48,7 @@ class FileInspection:
     encoding_format: str | list[str]
     fields: list[InferredField]
     examples_count: int = 0
+    is_tabular: bool = True
 
 
 @dataclass(slots=True)

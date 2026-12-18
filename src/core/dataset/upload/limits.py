@@ -38,7 +38,7 @@ MAX_DIAGNOSTIC_BYTES = 16 * 1024
 UPLOAD_SCRATCH_ROOT = Path("/run/biocypher-upload-scratch")
 EXPECTED_SCRATCH_FILESYSTEM = "tmpfs"
 
-SUPPORTED_FORMATS = frozenset({"csv", "tsv"})
+SUPPORTED_FORMATS = frozenset({"csv", "tsv", "kegg"})
 SUPPORTED_STRATEGIES = frozenset(
     {
         "complete-file-v1",
@@ -46,5 +46,6 @@ SUPPORTED_STRATEGIES = frozenset(
         "tsv-complete-rows-v1",
         "csv-gzip-complete-rows-v1",
         "tsv-gzip-complete-rows-v1",
+        "kegg-complete-records-v1",
     }
 )

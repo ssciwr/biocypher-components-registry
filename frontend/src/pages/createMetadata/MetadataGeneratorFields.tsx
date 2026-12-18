@@ -15,6 +15,10 @@ import { includedSourceEntries, selectionFromFile, selectionFromFolderFiles, set
 import { fieldDataTypeOptions } from './fieldDataTypes'
 import { inspectTextInWorker } from './inspectTabularText'
 import type { TextFormat } from './tabularText'
+import type { KeggProgress } from './kegg'
+import { KeggInspectionSummary } from './KeggInspectionSummary'
+import { KeggRecordStructure } from './KeggRecordStructure'
+import { isRheaRecordSet } from './keggRecordStructure'
 
 type TextInputProps = Readonly<{
   fillHeight?: boolean
@@ -441,22 +445,40 @@ export function DatasetSourceInput({ onChange, required = false, selection }: Da
   const folderInput = useRef<HTMLInputElement>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [selectionError, setSelectionError] = useState<string | null>(null)
+  const inspectionController = useRef<AbortController | null>(null)
+  const [keggProgress, setKeggProgress] = useState<Map<File, KeggProgress>>(new Map())
 
   useEffect(() => {
     if (!selection) return
     const pending = selection.entries.filter(entry => !entry.excluded && entry.relativePath.toLowerCase().endsWith('.txt') && !entry.txtInspection)
     if (!pending.length) return
     const controller = new AbortController()
+    inspectionController.current = controller
     void (async () => {
       // Inspect sequentially to bound the number of workers for folder sources.
       const results = new Map<File, Awaited<ReturnType<typeof inspectTextInWorker>>>()
-      for (const entry of pending) results.set(entry.file, await inspectTextInWorker(entry.file, entry.txtOverride, controller.signal))
+      for (const entry of pending) results.set(entry.file, await inspectTextInWorker(entry.file, entry.txtOverride, controller.signal, progress => {
+        if (!controller.signal.aborted) setKeggProgress(previous => new Map([...previous].filter(([file]) => selection.entries.some(source => source.file === file))).set(entry.file, progress))
+      }))
       if (!controller.signal.aborted) onChange({ ...selection, entries: selection.entries.map(entry => results.has(entry.file) ? { ...entry, txtInspection: results.get(entry.file) } : entry) })
     })().catch(error => {
       if (!controller.signal.aborted) setSelectionError(error instanceof Error ? error.message : 'Could not inspect the text table.')
     })
     return () => controller.abort()
   }, [selection, onChange])
+
+  function retryInspection(file: File) {
+    if (!selection) return
+    onChange({ ...selection, entries: selection.entries.map(entry => entry.file === file ? { ...entry, txtInspection: undefined } : entry) })
+  }
+
+  function cancelInspection(file: File) {
+    inspectionController.current?.abort()
+    if (!selection) return
+    onChange({ ...selection, entries: selection.entries.map(entry => entry.file === file ? { ...entry,
+      txtInspection: { format: 'kegg', detected: true, preview: [], error: 'Inspection cancelled. Complete statistics are unavailable.' },
+    } : entry) })
+  }
 
   useEffect(() => {
     folderInput.current?.setAttribute('webkitdirectory', '')
@@ -494,7 +516,7 @@ export function DatasetSourceInput({ onChange, required = false, selection }: Da
       <span className="flex items-center gap-1.5">
         <span>Source dataset file or folder{required ? ' *' : ''}</span>
         <HelpTooltip label="Source dataset file or folder">
-          UTF-8 CSV/TSV, tabular TXT, and Gzip-compressed CSV/TSV are supported. For TXT, review the detected separator. Large or compressed files are sampled in your browser; source data is never retained.
+          UTF-8 CSV/TSV, tabular TXT, Rhea KEGG TXT, and Gzip-compressed CSV/TSV are supported. Rhea files receive a complete local statistics scan. For tabular TXT, review the separator. Large or compressed files are sampled in your browser; source data is never retained.
         </HelpTooltip>
       </span>
       <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-4 text-sm font-normal text-slate-700">
@@ -572,7 +594,7 @@ export function DatasetSourceInput({ onChange, required = false, selection }: Da
           <p className="mb-2 text-xs font-normal text-slate-600" aria-live="polite">
             {includedSourceEntries(selection).length} of {selection.entries.length} files included. Uncheck a file to exclude it from generation.
           </p>
-          <div className="max-h-64 overflow-y-auto">
+          <div className={selection.entries.some(entry => entry.txtInspection?.format === 'kegg' || keggProgress.has(entry.file)) ? '' : 'max-h-64 overflow-y-auto'}>
             {selection.entries.map((entry, index) => (
               <div key={entry.relativePath}>
               <label className="flex cursor-pointer items-start gap-3 rounded-lg px-2 py-2 text-sm font-normal hover:bg-slate-50" key={entry.relativePath}>
@@ -584,7 +606,10 @@ export function DatasetSourceInput({ onChange, required = false, selection }: Da
                 />
                 <span className="min-w-0 break-all">{entry.relativePath}</span>
               </label>
-              {!entry.excluded && entry.relativePath.toLowerCase().endsWith('.txt') ? (
+              {!entry.excluded && (entry.txtInspection?.format === 'kegg' || (!entry.txtInspection && keggProgress.has(entry.file))) ? (
+                <KeggInspectionSummary name={entry.relativePath} size={entry.file.size} inspection={entry.txtInspection}
+                  progress={keggProgress.get(entry.file)} onCancel={() => cancelInspection(entry.file)} onRetry={() => retryInspection(entry.file)} />
+              ) : !entry.excluded && entry.relativePath.toLowerCase().endsWith('.txt') ? (
                 <div className="ml-9 mb-3 grid gap-2 text-xs font-normal">
                   <label className="flex items-center gap-2">
                     Separator
@@ -946,6 +971,7 @@ export function DatasetDetailsEditor({
     dataset.id, recordSetSelection.datasetId, recordSetSelection.index, dataset.recordSets.length,
   )
   const selectedRecordSet = dataset.recordSets[selectedRecordSetIndex]
+  const isKegg = isRheaRecordSet(dataset, selectedRecordSet)
   const fields = fieldsForDataset(dataset, selectedRecordSetIndex)
   const editedRecordSetIndex = selectedRecordSet ? selectedRecordSetIndex : undefined
   const recordSetName = selectedRecordSet?.name ?? ''
@@ -1095,8 +1121,10 @@ export function DatasetDetailsEditor({
 
       <div className="rounded-xl border border-slate-200 bg-white">
         <div className="border-b border-slate-200 px-5 py-4">
-          <h3 className="text-xl font-bold text-slate-950">Field entries</h3>
-          <p className="mt-1 text-sm text-slate-600">Examples are observed source values and may come from an uploaded sample.</p>
+          <h3 className="text-xl font-bold text-slate-950">{isKegg ? 'KEGG record structure' : 'Field entries'}</h3>
+          <p className="mt-1 text-sm text-slate-600">{isKegg
+            ? 'Detected from the original KEGG flat-file · Read-only structure'
+            : 'Examples are observed source values and may come from an uploaded sample.'}</p>
         </div>
         <div className="grid gap-5 p-5">
           {dataset.recordSets.length > 1 ? (
@@ -1110,6 +1138,11 @@ export function DatasetDetailsEditor({
               value={String(selectedRecordSetIndex)}
             />
           ) : null}
+          {isKegg && selectedRecordSet ? <KeggRecordStructure
+            key={`${dataset.id}:${selectedRecordSet.id}`}
+            dataset={dataset} recordSet={selectedRecordSet}
+            onDescriptionChange={(field, value) => onFieldChange(editedRecordSetIndex, field.id, 'description', value)}
+          /> : <>
           {selectedRecordSet ? (
             <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-600">
               <span><strong>{selectedRecordSet.fields.length}</strong> fields</span>
@@ -1255,6 +1288,7 @@ export function DatasetDetailsEditor({
             </button>
           </div>
           ) : null}
+          </>}
         </div>
       </div>
     </div>

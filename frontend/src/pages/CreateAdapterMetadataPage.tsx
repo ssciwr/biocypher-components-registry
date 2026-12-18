@@ -349,6 +349,10 @@ function CreateAdapterMetadataPage() {
   const [isGenerating, setIsGenerating] = useState(false) // flow controlling to avoid issues
   const [isPreparingDatasets, setIsPreparingDatasets] = useState(false)
   const [capacityWait, setCapacityWait] = useState<DatasetCapacityWait | null>(null)
+  const sourceInspectionBlocked = datasetDraft.sourceSelection?.entries.some(entry => !entry.excluded && (
+    (entry.relativePath.toLowerCase().endsWith('.txt') && !entry.txtInspection)
+    || (entry.txtInspection?.format === 'kegg' && (!entry.txtInspection.kegg?.complete || Boolean(entry.txtInspection.error)))
+  )) ?? false
 
   useEffect(() => {
     try {
@@ -620,6 +624,13 @@ function CreateAdapterMetadataPage() {
     shouldGenerateMetadata = false,
     shouldReviewDatasets = false,
   ) {
+    const unfinishedKegg = datasetDraft.sourceSelection?.entries.some(entry => !entry.excluded
+      && entry.txtInspection?.format === 'kegg'
+      && (!entry.txtInspection.kegg?.complete || entry.txtInspection.error))
+    if (unfinishedKegg) {
+      setError('Complete the Rhea inspection and resolve structural problems first.')
+      return
+    }
     let datasetsToPrepare = [...form.datasets]
     let nextSelectedDatasetId: string | null = null
     const hasPendingSourceFile = datasetDraft.mode === 'generate' && datasetDraft.sourceSelection && !datasetDraft.uploadedDocument
@@ -1098,10 +1109,10 @@ function CreateAdapterMetadataPage() {
               )}
               capacityWait={capacityWait}
               continueAction={<button className="h-12 rounded-lg bg-blue-600 px-5 text-base font-semibold text-white hover:bg-blue-700" type="submit">Continue</button>}
-              datasetAction={<button className="h-12 cursor-pointer rounded-lg bg-blue-600 px-5 text-base font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-400" disabled={isPreparingDatasets} type="submit">{datasetSubmitLabel}</button>}
+              datasetAction={<button className="h-12 cursor-pointer rounded-lg bg-blue-600 px-5 text-base font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-400" disabled={isPreparingDatasets || sourceInspectionBlocked} type="submit">{datasetSubmitLabel}</button>}
               editingDatasetAction={(
                 <div className="flex flex-wrap justify-end gap-3">
-                  <button className="h-12 cursor-pointer rounded-lg bg-blue-600 px-5 text-base font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-400" disabled={isPreparingDatasets} onClick={(event) => {
+                  <button className="h-12 cursor-pointer rounded-lg bg-blue-600 px-5 text-base font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-400" disabled={isPreparingDatasets || sourceInspectionBlocked} onClick={(event) => {
                     if (validateDatasetDetails(event.currentTarget.form)) void prepareDatasetsForDetails(3, false, true)
                   }} type="button">{isPreparingDatasets ? 'Saving dataset...' : 'Save this dataset'}</button>
                 </div>
