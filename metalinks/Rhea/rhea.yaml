@@ -12,12 +12,13 @@ workspace_review:
     without checking out that branch.
   repository_instructions: No applicable AGENTS.md found in repository trees or ancestor directories inspected.
 status_table_confirmation:
-  path: /home/ecarreno/SSC-Projects/b_REPOSITORIES/ecarrenolozano/metalinks/metalinks/adapter_metadata_status.md
+  path: /home/edwin/SSC-Projects/b_REPOSITORIES/ecarrenolozano/metalinks/metalinks/adapter_metadata_status.md
   next_adapter: Rhea
   preceding_completed_adapter: CellPhoneDB
   rhea_croissant_exists: false
-  status_table_modified: false
-  rule: Change status only when an actual Rhea adapter Croissant file exists.
+  status_table_modified: true
+  current_status: In progress — three dataset entries prepared in the registry form; adapter export and validation pending.
+  rule: Mark the adapter Croissant as present only when the generated file is confirmed.
 field_inventory_conventions:
   record_count: Full-source parsed records excluding headers or /// delimiters, not sampled rows.
   non_empty_rows: Records whose exact field value has nonwhitespace content; original value spelling is preserved.
