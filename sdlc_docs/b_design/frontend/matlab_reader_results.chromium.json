@@ -1,0 +1,1658 @@
+{
+  "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Code/1.151.1 Chrome/150.0.7871.250 Electron/43.8.13 Safari/537.36",
+  "results": [
+    {
+      "name": "unsupported-object.mat",
+      "reader": "mat-for-js",
+      "size": 296,
+      "ok": false,
+      "error": "FeatureError: The MAT file has features that are not supported. See Limitations on the project's page: Array's type is 3, 'mxOBJECT_CLASS' (unsupported)"
+    },
+    {
+      "name": "unsupported-object.mat",
+      "reader": "h5wasm",
+      "size": 296,
+      "ok": false,
+      "error": "Error: Invalid HDF5 file"
+    },
+    {
+      "name": "unsupported-object.mat",
+      "reader": "jsfive",
+      "size": 296,
+      "ok": false,
+      "error": "unsupported superblock version: 46"
+    },
+    {
+      "name": "octave-v4.mat",
+      "reader": "mat-for-js",
+      "size": 289,
+      "ok": false,
+      "error": "FormatError: Unexpected value when reading near byte 126: Expected 0x4D49 for big endian or 0x494D for little endian, but got -16368"
+    },
+    {
+      "name": "octave-v4.mat",
+      "reader": "h5wasm",
+      "size": 289,
+      "ok": false,
+      "error": "Error: Invalid HDF5 file"
+    },
+    {
+      "name": "octave-v4.mat",
+      "reader": "jsfive",
+      "size": 289,
+      "ok": false,
+      "error": "Incorrect file signature: \u0000\u0000\u0000\u0000\u0002\u0000\u0000\u0000"
+    },
+    {
+      "name": "octave-v6.mat",
+      "reader": "mat-for-js",
+      "size": 2672,
+      "ok": true,
+      "result": {
+        "dense": [
+          [
+            1,
+            2,
+            3
+          ],
+          [
+            4,
+            5,
+            6
+          ]
+        ],
+        "z": [
+          {
+            "r": 1,
+            "i": 2
+          },
+          {
+            "r": 3,
+            "i": -4
+          }
+        ],
+        "sp": {
+          "x": 4,
+          "y": 3,
+          "nz": [
+            {
+              "x": 0,
+              "y": 2,
+              "v": 9
+            },
+            {
+              "x": 1,
+              "y": 0,
+              "v": 7
+            }
+          ]
+        },
+        "label": "h攀e氀l氀l漀o\u0000",
+        "flags": [
+          1,
+          0
+        ],
+        "integers": [
+          -3,
+          4
+        ],
+        "wide": [
+          "1n",
+          "2n"
+        ],
+        "empty": [],
+        "cells": [
+          [
+            "a氀l瀀p栀h愀a\u0000",
+            [
+              8,
+              9
+            ]
+          ],
+          [
+            {
+              "leaf": [
+                42
+              ]
+            },
+            [
+              1
+            ]
+          ]
+        ],
+        "model": {
+          "name": "t椀i渀n礀y฀",
+          "nested": {
+            "value": [
+              10,
+              20
+            ]
+          },
+          "cells": [
+            [
+              "a氀l瀀p栀h愀a\u0000",
+              [
+                8,
+                9
+              ]
+            ],
+            [
+              {
+                "leaf": [
+                  42
+                ]
+              },
+              [
+                1
+              ]
+            ]
+          ]
+        },
+        "records": [
+          {
+            "id": [
+              1
+            ],
+            "name": "o渀n攀e\u0000"
+          },
+          {
+            "id": [
+              2
+            ],
+            "name": "t眀w漀o\u0000"
+          }
+        ]
+      }
+    },
+    {
+      "name": "octave-v6.mat",
+      "reader": "h5wasm",
+      "size": 2672,
+      "ok": false,
+      "error": "Error: Invalid HDF5 file"
+    },
+    {
+      "name": "octave-v6.mat",
+      "reader": "jsfive",
+      "size": 2672,
+      "ok": false,
+      "error": "unsupported superblock version: 46"
+    },
+    {
+      "name": "octave-v7.mat",
+      "reader": "mat-for-js",
+      "size": 1092,
+      "ok": true,
+      "result": {
+        "dense": [
+          [
+            1,
+            2,
+            3
+          ],
+          [
+            4,
+            5,
+            6
+          ]
+        ],
+        "z": [
+          {
+            "r": 1,
+            "i": 2
+          },
+          {
+            "r": 3,
+            "i": -4
+          }
+        ],
+        "sp": {
+          "x": 4,
+          "y": 3,
+          "nz": [
+            {
+              "x": 0,
+              "y": 2,
+              "v": 9
+            },
+            {
+              "x": 1,
+              "y": 0,
+              "v": 7
+            }
+          ]
+        },
+        "label": "h攀e氀l氀l漀o\u0000",
+        "flags": [
+          1,
+          0
+        ],
+        "integers": [
+          -3,
+          4
+        ],
+        "wide": [
+          "1n",
+          "2n"
+        ],
+        "empty": [],
+        "cells": [
+          [
+            "a氀l瀀p栀h愀a\u0000",
+            [
+              8,
+              9
+            ]
+          ],
+          [
+            {
+              "leaf": [
+                42
+              ]
+            },
+            [
+              1
+            ]
+          ]
+        ],
+        "model": {
+          "name": "t椀i渀n礀y฀",
+          "nested": {
+            "value": [
+              10,
+              20
+            ]
+          },
+          "cells": [
+            [
+              "a氀l瀀p栀h愀a\u0000",
+              [
+                8,
+                9
+              ]
+            ],
+            [
+              {
+                "leaf": [
+                  42
+                ]
+              },
+              [
+                1
+              ]
+            ]
+          ]
+        },
+        "records": [
+          {
+            "id": [
+              1
+            ],
+            "name": "o渀n攀e\u0000"
+          },
+          {
+            "id": [
+              2
+            ],
+            "name": "t眀w漀o\u0000"
+          }
+        ]
+      }
+    },
+    {
+      "name": "octave-v7.mat",
+      "reader": "h5wasm",
+      "size": 1092,
+      "ok": false,
+      "error": "Error: Invalid HDF5 file"
+    },
+    {
+      "name": "octave-v7.mat",
+      "reader": "jsfive",
+      "size": 1092,
+      "ok": false,
+      "error": "unsupported superblock version: 46"
+    },
+    {
+      "name": "scipy-v5.mat",
+      "reader": "mat-for-js",
+      "size": 240,
+      "ok": true,
+      "result": {
+        "dense": [
+          [
+            1,
+            2,
+            3
+          ],
+          [
+            4,
+            5,
+            6
+          ]
+        ]
+      }
+    },
+    {
+      "name": "scipy-v5.mat",
+      "reader": "h5wasm",
+      "size": 240,
+      "ok": false,
+      "error": "Error: Invalid HDF5 file"
+    },
+    {
+      "name": "scipy-v5.mat",
+      "reader": "jsfive",
+      "size": 240,
+      "ok": false,
+      "error": "unsupported superblock version: 46"
+    },
+    {
+      "name": "hdf5storage-v73.mat",
+      "reader": "mat-for-js",
+      "size": 14952,
+      "ok": false,
+      "error": "FeatureError: The MAT file has features that are not supported. See Limitations on the project's page: Matlab v7.3 MAT-files are not supported"
+    },
+    {
+      "name": "hdf5storage-v73.mat",
+      "reader": "h5wasm",
+      "size": 14952,
+      "ok": true,
+      "result": {
+        "attrs": {},
+        "children": {
+          "#refs#": {
+            "attrs": {},
+            "children": {
+              "a": {
+                "shape": [
+                  2
+                ],
+                "dtype": "<Q",
+                "attrs": {
+                  "MATLAB_class": "canonical empty",
+                  "MATLAB_empty": 1
+                },
+                "value": [
+                  "0n",
+                  "0n"
+                ]
+              },
+              "b": {
+                "shape": [
+                  5,
+                  1
+                ],
+                "dtype": "<H",
+                "attrs": {
+                  "H5PATH": "/#refs#",
+                  "MATLAB_class": "char",
+                  "MATLAB_int_decode": "2n"
+                },
+                "value": [
+                  97,
+                  108,
+                  112
+                ]
+              },
+              "c": {
+                "shape": [
+                  2,
+                  1
+                ],
+                "dtype": "<d",
+                "attrs": {
+                  "H5PATH": "/#refs#",
+                  "MATLAB_class": "double"
+                },
+                "value": [
+                  8,
+                  9
+                ]
+              }
+            }
+          },
+          "cells": {
+            "shape": [
+              2,
+              1
+            ],
+            "dtype": "Reference",
+            "attrs": {
+              "MATLAB_class": "cell"
+            },
+            "value": [
+              {
+                "ref_data": [
+                  168,
+                  45,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "ref_data": [
+                  224,
+                  46,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "references": [
+              {
+                "shape": [
+                  5,
+                  1
+                ],
+                "dtype": "<H",
+                "attrs": {
+                  "H5PATH": "/#refs#",
+                  "MATLAB_class": "char",
+                  "MATLAB_int_decode": "2n"
+                },
+                "value": [
+                  97,
+                  108,
+                  112
+                ]
+              },
+              {
+                "shape": [
+                  2,
+                  1
+                ],
+                "dtype": "<d",
+                "attrs": {
+                  "H5PATH": "/#refs#",
+                  "MATLAB_class": "double"
+                },
+                "value": [
+                  8,
+                  9
+                ]
+              }
+            ]
+          },
+          "dense": {
+            "shape": [
+              3,
+              2
+            ],
+            "dtype": "<d",
+            "attrs": {
+              "MATLAB_class": "double"
+            },
+            "value": [
+              1,
+              4,
+              2,
+              5,
+              3,
+              6
+            ]
+          },
+          "empty": {
+            "shape": [
+              2
+            ],
+            "dtype": "<Q",
+            "attrs": {
+              "MATLAB_class": "double",
+              "MATLAB_empty": 1
+            },
+            "value": [
+              "0n",
+              "3n"
+            ]
+          },
+          "flags": {
+            "shape": [
+              2,
+              1
+            ],
+            "dtype": "<B",
+            "attrs": {
+              "MATLAB_class": "logical",
+              "MATLAB_int_decode": "1n"
+            },
+            "value": [
+              1,
+              0
+            ]
+          },
+          "label": {
+            "shape": [
+              5,
+              1
+            ],
+            "dtype": "<H",
+            "attrs": {
+              "MATLAB_class": "char",
+              "MATLAB_int_decode": "2n"
+            },
+            "value": [
+              104,
+              101,
+              108
+            ]
+          },
+          "model": {
+            "attrs": {
+              "MATLAB_class": "struct",
+              "MATLAB_fields": [
+                [
+                  "n",
+                  "e",
+                  "s",
+                  "t",
+                  "e",
+                  "d"
+                ]
+              ]
+            },
+            "children": {
+              "nested": {
+                "attrs": {
+                  "H5PATH": "/model",
+                  "MATLAB_class": "struct",
+                  "MATLAB_fields": [
+                    [
+                      "v",
+                      "a",
+                      "l",
+                      "u",
+                      "e"
+                    ]
+                  ]
+                },
+                "children": {
+                  "value": {
+                    "shape": [
+                      2,
+                      1
+                    ],
+                    "dtype": "<d",
+                    "attrs": {
+                      "H5PATH": "/model/nested",
+                      "MATLAB_class": "double"
+                    },
+                    "value": [
+                      10,
+                      20
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "wide": {
+            "shape": [
+              1,
+              1
+            ],
+            "dtype": "<Q",
+            "attrs": {
+              "MATLAB_class": "uint64"
+            },
+            "value": [
+              "9007199254740993n"
+            ]
+          },
+          "z": {
+            "shape": [
+              2,
+              1
+            ],
+            "dtype": [
+              [
+                "real",
+                "<d"
+              ],
+              [
+                "imag",
+                "<d"
+              ]
+            ],
+            "attrs": {
+              "MATLAB_class": "double"
+            },
+            "value": [
+              [
+                1,
+                2
+              ],
+              [
+                3,
+                -4
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "hdf5storage-v73.mat",
+      "reader": "jsfive",
+      "size": 14952,
+      "ok": false,
+      "error": "unsupported superblock version: 46"
+    },
+    {
+      "name": "octave-native-hdf5.mat",
+      "reader": "mat-for-js",
+      "size": 24992,
+      "ok": false,
+      "error": "FormatError: Unexpected value when reading near byte 126: Expected 0x4D49 for big endian or 0x494D for little endian, but got 0"
+    },
+    {
+      "name": "octave-native-hdf5.mat",
+      "reader": "h5wasm",
+      "size": 24992,
+      "ok": true,
+      "result": {
+        "attrs": {},
+        "children": {
+          "dense": {
+            "attrs": {
+              "OCTAVE_NEW_FORMAT": 1
+            },
+            "children": {
+              "type": {
+                "shape": [],
+                "dtype": "A7",
+                "attrs": {},
+                "value": "matrix"
+              },
+              "value": {
+                "shape": [
+                  3,
+                  2
+                ],
+                "dtype": "<d",
+                "attrs": {},
+                "value": [
+                  1,
+                  4,
+                  2,
+                  5,
+                  3,
+                  6
+                ]
+              }
+            }
+          },
+          "model": {
+            "attrs": {
+              "OCTAVE_NEW_FORMAT": 1
+            },
+            "children": {
+              "type": {
+                "shape": [],
+                "dtype": "A14",
+                "attrs": {},
+                "value": "scalar struct"
+              },
+              "value": {
+                "attrs": {},
+                "children": {
+                  "cells": {
+                    "attrs": {
+                      "OCTAVE_NEW_FORMAT": 1
+                    },
+                    "children": {
+                      "type": {
+                        "shape": [],
+                        "dtype": "A5",
+                        "attrs": {},
+                        "value": "cell"
+                      },
+                      "value": {
+                        "attrs": {},
+                        "children": {
+                          "_0": {
+                            "stopped": true
+                          },
+                          "_1": {
+                            "stopped": true
+                          },
+                          "_2": {
+                            "stopped": true
+                          },
+                          "_3": {
+                            "stopped": true
+                          },
+                          "dims": {
+                            "stopped": true
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "name": {
+                    "attrs": {
+                      "OCTAVE_NEW_FORMAT": 1
+                    },
+                    "children": {
+                      "type": {
+                        "shape": [],
+                        "dtype": "A10",
+                        "attrs": {},
+                        "value": "sq_string"
+                      },
+                      "value": {
+                        "shape": [
+                          4,
+                          1
+                        ],
+                        "dtype": "<b",
+                        "attrs": {},
+                        "value": [
+                          116,
+                          105,
+                          110
+                        ]
+                      }
+                    }
+                  },
+                  "nested": {
+                    "attrs": {
+                      "OCTAVE_NEW_FORMAT": 1
+                    },
+                    "children": {
+                      "type": {
+                        "shape": [],
+                        "dtype": "A14",
+                        "attrs": {},
+                        "value": "scalar struct"
+                      },
+                      "value": {
+                        "attrs": {},
+                        "children": {
+                          "value": {
+                            "stopped": true
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "octave-native-hdf5.mat",
+      "reader": "jsfive",
+      "size": 24992,
+      "ok": true,
+      "result": {
+        "keys": [
+          "dense",
+          "model"
+        ],
+        "dense": {
+          "attrs": {
+            "OCTAVE_NEW_FORMAT": 1
+          }
+        },
+        "model": {
+          "attrs": {
+            "OCTAVE_NEW_FORMAT": 1
+          }
+        }
+      }
+    },
+    {
+      "name": "malformed.mat",
+      "reader": "mat-for-js",
+      "size": 16,
+      "ok": false,
+      "error": "RangeError: Offset is outside the bounds of the DataView"
+    },
+    {
+      "name": "malformed.mat",
+      "reader": "h5wasm",
+      "size": 16,
+      "ok": false,
+      "error": "Error: Invalid HDF5 file"
+    },
+    {
+      "name": "malformed.mat",
+      "reader": "jsfive",
+      "size": 16,
+      "ok": false,
+      "error": "unsupported superblock version: 84"
+    },
+    {
+      "name": "testdouble_4.2c_SOL2.mat",
+      "reader": "mat-for-js",
+      "size": 103,
+      "ok": false,
+      "error": "RangeError: Offset is outside the bounds of the DataView"
+    },
+    {
+      "name": "testdouble_4.2c_SOL2.mat",
+      "reader": "h5wasm",
+      "size": 103,
+      "ok": false,
+      "error": "Error: Invalid HDF5 file"
+    },
+    {
+      "name": "testdouble_4.2c_SOL2.mat",
+      "reader": "jsfive",
+      "size": 103,
+      "ok": false,
+      "error": "Incorrect file signature: \u0000\u0000\u0003�\u0000\u0000\u0000\u0001"
+    },
+    {
+      "name": "testdouble_6.1_SOL2.mat",
+      "reader": "mat-for-js",
+      "size": 272,
+      "ok": true,
+      "result": {
+        "testdouble": [
+          0,
+          0.7853981633974483,
+          1.5707963267948966,
+          2.356194490192345,
+          3.141592653589793,
+          3.9269908169872414,
+          4.71238898038469,
+          5.497787143782138,
+          6.283185307179586
+        ]
+      }
+    },
+    {
+      "name": "testdouble_6.1_SOL2.mat",
+      "reader": "h5wasm",
+      "size": 272,
+      "ok": false,
+      "error": "Error: Invalid HDF5 file"
+    },
+    {
+      "name": "testdouble_6.1_SOL2.mat",
+      "reader": "jsfive",
+      "size": 272,
+      "ok": false,
+      "error": "unsupported superblock version: 46"
+    },
+    {
+      "name": "testdouble_7.4_GLNX86.mat",
+      "reader": "mat-for-js",
+      "size": 232,
+      "ok": true,
+      "result": {
+        "testdouble": [
+          0,
+          0.7853981633974483,
+          1.5707963267948966,
+          2.356194490192345,
+          3.141592653589793,
+          3.9269908169872414,
+          4.71238898038469,
+          5.497787143782138,
+          6.283185307179586
+        ]
+      }
+    },
+    {
+      "name": "testdouble_7.4_GLNX86.mat",
+      "reader": "h5wasm",
+      "size": 232,
+      "ok": false,
+      "error": "Error: Invalid HDF5 file"
+    },
+    {
+      "name": "testdouble_7.4_GLNX86.mat",
+      "reader": "jsfive",
+      "size": 232,
+      "ok": false,
+      "error": "unsupported superblock version: 46"
+    },
+    {
+      "name": "testhdf5_7.4_GLNX86.mat",
+      "reader": "mat-for-js",
+      "size": 4168,
+      "ok": false,
+      "error": "FeatureError: The MAT file has features that are not supported. See Limitations on the project's page: Matlab v7.3 MAT-files are not supported"
+    },
+    {
+      "name": "testhdf5_7.4_GLNX86.mat",
+      "reader": "h5wasm",
+      "size": 4168,
+      "ok": true,
+      "result": {
+        "attrs": {},
+        "children": {
+          "testdouble": {
+            "shape": [
+              9,
+              1
+            ],
+            "dtype": "<d",
+            "attrs": {
+              "MATLAB_class": "double"
+            },
+            "value": [
+              0,
+              0.7853981633974483,
+              1.5707963267948966
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "testhdf5_7.4_GLNX86.mat",
+      "reader": "jsfive",
+      "size": 4168,
+      "ok": false,
+      "error": "unsupported superblock version: 46"
+    }
+  ],
+  "checks": [
+    {
+      "name": "octave-v6.mat: numeric values",
+      "passed": true,
+      "knownFailure": false,
+      "actual": [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6
+        ]
+      ],
+      "expected": [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6
+        ]
+      ]
+    },
+    {
+      "name": "octave-v6.mat: nested structure",
+      "passed": true,
+      "knownFailure": false,
+      "actual": [
+        10,
+        20
+      ],
+      "expected": [
+        10,
+        20
+      ]
+    },
+    {
+      "name": "octave-v6.mat: cell nested structure",
+      "passed": true,
+      "knownFailure": false,
+      "actual": [
+        42
+      ],
+      "expected": [
+        42
+      ]
+    },
+    {
+      "name": "octave-v6.mat: struct array",
+      "passed": true,
+      "knownFailure": false,
+      "actual": [
+        [
+          1
+        ],
+        [
+          2
+        ]
+      ],
+      "expected": [
+        [
+          1
+        ],
+        [
+          2
+        ]
+      ]
+    },
+    {
+      "name": "octave-v6.mat: sparse dimensions and coordinates",
+      "passed": true,
+      "knownFailure": false,
+      "actual": {
+        "x": 4,
+        "y": 3,
+        "nz": [
+          {
+            "x": 0,
+            "y": 2,
+            "v": 9
+          },
+          {
+            "x": 1,
+            "y": 0,
+            "v": 7
+          }
+        ]
+      },
+      "expected": {
+        "x": 4,
+        "y": 3,
+        "nz": [
+          {
+            "x": 0,
+            "y": 2,
+            "v": 9
+          },
+          {
+            "x": 1,
+            "y": 0,
+            "v": 7
+          }
+        ]
+      }
+    },
+    {
+      "name": "octave-v6.mat: complex values",
+      "passed": true,
+      "knownFailure": false,
+      "actual": [
+        {
+          "r": 1,
+          "i": 2
+        },
+        {
+          "r": 3,
+          "i": -4
+        }
+      ],
+      "expected": [
+        {
+          "r": 1,
+          "i": 2
+        },
+        {
+          "r": 3,
+          "i": -4
+        }
+      ]
+    },
+    {
+      "name": "octave-v6.mat: integer values",
+      "passed": true,
+      "knownFailure": false,
+      "actual": [
+        -3,
+        4
+      ],
+      "expected": [
+        -3,
+        4
+      ]
+    },
+    {
+      "name": "octave-v6.mat: uint64 values",
+      "passed": true,
+      "knownFailure": false,
+      "actual": [
+        "1n",
+        "2n"
+      ],
+      "expected": [
+        "1n",
+        "2n"
+      ]
+    },
+    {
+      "name": "octave-v6.mat: character values",
+      "passed": false,
+      "knownFailure": true,
+      "actual": "h攀e氀l氀l漀o\u0000",
+      "expected": "hello"
+    },
+    {
+      "name": "octave-v6.mat: logical distinction",
+      "passed": false,
+      "knownFailure": true,
+      "actual": [
+        1,
+        0
+      ],
+      "expected": [
+        true,
+        false
+      ]
+    },
+    {
+      "name": "octave-v7.mat: numeric values",
+      "passed": true,
+      "knownFailure": false,
+      "actual": [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6
+        ]
+      ],
+      "expected": [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6
+        ]
+      ]
+    },
+    {
+      "name": "octave-v7.mat: nested structure",
+      "passed": true,
+      "knownFailure": false,
+      "actual": [
+        10,
+        20
+      ],
+      "expected": [
+        10,
+        20
+      ]
+    },
+    {
+      "name": "octave-v7.mat: cell nested structure",
+      "passed": true,
+      "knownFailure": false,
+      "actual": [
+        42
+      ],
+      "expected": [
+        42
+      ]
+    },
+    {
+      "name": "octave-v7.mat: struct array",
+      "passed": true,
+      "knownFailure": false,
+      "actual": [
+        [
+          1
+        ],
+        [
+          2
+        ]
+      ],
+      "expected": [
+        [
+          1
+        ],
+        [
+          2
+        ]
+      ]
+    },
+    {
+      "name": "octave-v7.mat: sparse dimensions and coordinates",
+      "passed": true,
+      "knownFailure": false,
+      "actual": {
+        "x": 4,
+        "y": 3,
+        "nz": [
+          {
+            "x": 0,
+            "y": 2,
+            "v": 9
+          },
+          {
+            "x": 1,
+            "y": 0,
+            "v": 7
+          }
+        ]
+      },
+      "expected": {
+        "x": 4,
+        "y": 3,
+        "nz": [
+          {
+            "x": 0,
+            "y": 2,
+            "v": 9
+          },
+          {
+            "x": 1,
+            "y": 0,
+            "v": 7
+          }
+        ]
+      }
+    },
+    {
+      "name": "octave-v7.mat: complex values",
+      "passed": true,
+      "knownFailure": false,
+      "actual": [
+        {
+          "r": 1,
+          "i": 2
+        },
+        {
+          "r": 3,
+          "i": -4
+        }
+      ],
+      "expected": [
+        {
+          "r": 1,
+          "i": 2
+        },
+        {
+          "r": 3,
+          "i": -4
+        }
+      ]
+    },
+    {
+      "name": "octave-v7.mat: integer values",
+      "passed": true,
+      "knownFailure": false,
+      "actual": [
+        -3,
+        4
+      ],
+      "expected": [
+        -3,
+        4
+      ]
+    },
+    {
+      "name": "octave-v7.mat: uint64 values",
+      "passed": true,
+      "knownFailure": false,
+      "actual": [
+        "1n",
+        "2n"
+      ],
+      "expected": [
+        "1n",
+        "2n"
+      ]
+    },
+    {
+      "name": "octave-v7.mat: character values",
+      "passed": false,
+      "knownFailure": true,
+      "actual": "h攀e氀l氀l漀o\u0000",
+      "expected": "hello"
+    },
+    {
+      "name": "octave-v7.mat: logical distinction",
+      "passed": false,
+      "knownFailure": true,
+      "actual": [
+        1,
+        0
+      ],
+      "expected": [
+        true,
+        false
+      ]
+    },
+    {
+      "name": "SciPy dense values",
+      "passed": true,
+      "knownFailure": false,
+      "actual": [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6
+        ]
+      ],
+      "expected": [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6
+        ]
+      ]
+    },
+    {
+      "name": "testdouble_6.1_SOL2.mat: MATLAB numeric values",
+      "passed": true,
+      "knownFailure": false,
+      "actual": [
+        0,
+        0.7853981633974483,
+        1.5707963267948966,
+        2.356194490192345,
+        3.141592653589793,
+        3.9269908169872414,
+        4.71238898038469,
+        5.497787143782138,
+        6.283185307179586
+      ],
+      "expected": [
+        0,
+        0.7853981633974483,
+        1.5707963267948966,
+        2.356194490192345,
+        3.141592653589793,
+        3.9269908169872414,
+        4.71238898038469,
+        5.497787143782138,
+        6.283185307179586
+      ]
+    },
+    {
+      "name": "testdouble_7.4_GLNX86.mat: MATLAB numeric values",
+      "passed": true,
+      "knownFailure": false,
+      "actual": [
+        0,
+        0.7853981633974483,
+        1.5707963267948966,
+        2.356194490192345,
+        3.141592653589793,
+        3.9269908169872414,
+        4.71238898038469,
+        5.497787143782138,
+        6.283185307179586
+      ],
+      "expected": [
+        0,
+        0.7853981633974483,
+        1.5707963267948966,
+        2.356194490192345,
+        3.141592653589793,
+        3.9269908169872414,
+        4.71238898038469,
+        5.497787143782138,
+        6.283185307179586
+      ]
+    },
+    {
+      "name": "v7.3 raw dimensions (reverse for MATLAB)",
+      "passed": true,
+      "knownFailure": false,
+      "actual": [
+        3,
+        2
+      ],
+      "expected": [
+        3,
+        2
+      ]
+    },
+    {
+      "name": "v7.3 dense values (column major)",
+      "passed": true,
+      "knownFailure": false,
+      "actual": [
+        1,
+        4,
+        2,
+        5,
+        3,
+        6
+      ],
+      "expected": [
+        1,
+        4,
+        2,
+        5,
+        3,
+        6
+      ]
+    },
+    {
+      "name": "v7.3 nested structure",
+      "passed": true,
+      "knownFailure": false,
+      "actual": [
+        10,
+        20
+      ],
+      "expected": [
+        10,
+        20
+      ]
+    },
+    {
+      "name": "v7.3 cell reference",
+      "passed": true,
+      "knownFailure": false,
+      "actual": [
+        8,
+        9
+      ],
+      "expected": [
+        8,
+        9
+      ]
+    },
+    {
+      "name": "v7.3 exact uint64",
+      "passed": true,
+      "knownFailure": false,
+      "actual": [
+        "9007199254740993n"
+      ],
+      "expected": [
+        "9007199254740993n"
+      ]
+    },
+    {
+      "name": "v7.3 logical class",
+      "passed": true,
+      "knownFailure": false,
+      "actual": "logical",
+      "expected": "logical"
+    },
+    {
+      "name": "v7.3 empty dimension payload",
+      "passed": true,
+      "knownFailure": false,
+      "actual": [
+        "0n",
+        "3n"
+      ],
+      "expected": [
+        "0n",
+        "3n"
+      ]
+    },
+    {
+      "name": "v7.3 bounded character example",
+      "passed": true,
+      "knownFailure": false,
+      "actual": [
+        104,
+        101,
+        108
+      ],
+      "expected": [
+        104,
+        101,
+        108
+      ]
+    },
+    {
+      "name": "v7.3 complex values",
+      "passed": true,
+      "knownFailure": false,
+      "actual": [
+        [
+          1,
+          2
+        ],
+        [
+          3,
+          -4
+        ]
+      ],
+      "expected": [
+        [
+          1,
+          2
+        ],
+        [
+          3,
+          -4
+        ]
+      ]
+    },
+    {
+      "name": "MATLAB-produced v7.3 hyperslab",
+      "passed": true,
+      "knownFailure": false,
+      "actual": [
+        0,
+        0.7853981633974483,
+        1.5707963267948966
+      ],
+      "expected": [
+        0,
+        0.7853981633974483,
+        1.5707963267948966
+      ]
+    },
+    {
+      "name": "MATLAB-produced v7.3 full shape",
+      "passed": true,
+      "knownFailure": false,
+      "actual": [
+        9,
+        1
+      ],
+      "expected": [
+        9,
+        1
+      ]
+    },
+    {
+      "name": "mat-for-js: malformed rejection",
+      "passed": true,
+      "knownFailure": false,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "mat-for-js: v4 unsupported",
+      "passed": true,
+      "knownFailure": false,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "mat-for-js: v4 unsupported",
+      "passed": true,
+      "knownFailure": false,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "h5wasm: malformed rejection",
+      "passed": true,
+      "knownFailure": false,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "h5wasm: v4 unsupported",
+      "passed": true,
+      "knownFailure": false,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "h5wasm: v4 unsupported",
+      "passed": true,
+      "knownFailure": false,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "jsfive: malformed rejection",
+      "passed": true,
+      "knownFailure": false,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "jsfive: v4 unsupported",
+      "passed": true,
+      "knownFailure": false,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "jsfive: v4 unsupported",
+      "passed": true,
+      "knownFailure": false,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "mat-for-js: unsupported object rejection",
+      "passed": true,
+      "knownFailure": false,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "jsfive: v7.3 compatibility hdf5storage-v73.mat",
+      "passed": false,
+      "knownFailure": true,
+      "actual": false,
+      "expected": true
+    },
+    {
+      "name": "jsfive: v7.3 compatibility testhdf5_7.4_GLNX86.mat",
+      "passed": false,
+      "knownFailure": true,
+      "actual": false,
+      "expected": true
+    }
+  ]
+}
