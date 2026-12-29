@@ -60,29 +60,49 @@ def inspect_delimited_file(
     with opener(
         path, "rt", encoding="utf-8-sig", errors="replace", newline=""
     ) as handle:
-        reader = csv.DictReader(handle, delimiter=delimiter)
-        if reader.fieldnames is None:
+        reader = csv.reader(handle, delimiter=delimiter)
+        header = next(reader, None)
+        if header is None:
             raise ValueError(f"Could not detect columns in {path}.")
 
-        fieldnames = [str(name) for name in reader.fieldnames]
-        samples: dict[str, list[str]] = {name: [] for name in fieldnames}
+        used_names = {name for name in header if name.strip()}
+        fieldnames = []
+        unnamed_positions = []
+        for index, name in enumerate(header):
+            if name.strip():
+                fieldnames.append(name)
+                unnamed_positions.append(None)
+                continue
+            base = f"Unnamed_column_{index + 1}"
+            label = base
+            suffix = 2
+            while label in used_names:
+                label = f"{base}_{suffix}"
+                suffix += 1
+            used_names.add(label)
+            fieldnames.append(label)
+            unnamed_positions.append(index + 1)
+
+        samples: list[list[str]] = [[] for _ in fieldnames]
         row_count = 0
         for row in reader:
+            if not row:
+                continue
             row_count += 1
-            for field in fieldnames:
-                value = row.get(field, "")
-                if value is not None and value != "":
-                    samples[field].append(str(value))
+            for index in range(min(len(row), len(fieldnames))):
+                if row[index] != "":
+                    samples[index].append(row[index])
             if row_count >= max_rows:
                 break
 
     fields = [
         InferredField(
-            name=field,
-            data_type=_infer_data_type(samples[field]),
-            examples=_collect_examples(samples[field], n_examples),
+            name=name,
+            data_type=_infer_data_type(samples[index]),
+            examples=_collect_examples(samples[index], n_examples),
+            unnamed_position=unnamed_positions[index],
         )
-        for field in fieldnames
+        for index, name in enumerate(fieldnames)
     ]
     return FileInspection(
         path=path,

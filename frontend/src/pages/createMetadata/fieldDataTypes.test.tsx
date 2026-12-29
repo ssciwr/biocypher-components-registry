@@ -91,3 +91,25 @@ describe('datatype compatibility', () => {
     expect(exportedType(oldDraft)).toEqual(original)
   })
 })
+
+it('explains a generated unnamed source column next to its field, even after description edits', () => {
+  const description = 'Column 1 has a blank header in the original file. The field name is a generated placeholder; no executable column extraction is specified.'
+  const document = {
+    name: 'Rhea', distribution: [{ '@id': 'file', name: 'data.tsv' }],
+    recordSet: [{ '@id': 'records', name: 'records', field: [{
+      '@id': 'records/unnamed', name: 'Unnamed_column_1', description,
+      dataType: 'sc:Integer', source: { fileObject: { '@id': 'file' } },
+    }, {
+      '@id': 'records/name', name: 'name', description: 'Column name', dataType: 'sc:Text',
+      source: { fileObject: { '@id': 'file' }, extract: { column: 'name' } },
+    }] }],
+  }
+  const dataset = datasetUIStateDraftFromCroissantFile(document, { ...emptyDataset, mode: 'generate' })
+  const changed = { ...dataset, recordSets: dataset.recordSets.map(recordSet => ({
+    ...recordSet, fields: recordSet.fields.map(field => ({ ...field, description: 'Edited' })),
+  })) }
+  const markup = renderEditor(changed)
+  expect(markup.match(/This column has no name in the source file/g)).toHaveLength(1)
+  expect(markup).toContain('automatic extraction and examples are unavailable for this column')
+  expect(datasetDraftToDocument(changed)).toBeDefined()
+})

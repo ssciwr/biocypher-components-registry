@@ -62,3 +62,18 @@ function stripRoot(path: string, expectedRoot: string): string {
   }
   return relativeParts.join('/')
 }
+
+/** Ignore inspection progress; only a source or interpretation change requires regeneration. */
+export function sameSourceFiles(a?: DatasetSourceSelection, b?: DatasetSourceSelection): boolean {
+  if (!a || !b) return a === b
+  return a.kind === b.kind && a.name === b.name && a.entries.length === b.entries.length
+    && a.entries.every((entry, index) => {
+      const other = b.entries[index]
+      return other && entry.file === other.file && entry.relativePath === other.relativePath
+        && Boolean(entry.excluded) === Boolean(other.excluded)
+    })
+}
+
+export function sameSourceInterpretation(a?: DatasetSourceSelection, b?: DatasetSourceSelection): boolean {
+  return sameSourceFiles(a, b) && (!a || !b || a.entries.every((entry, index) => entry.txtOverride === b.entries[index].txtOverride))
+}

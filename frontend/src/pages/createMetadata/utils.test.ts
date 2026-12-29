@@ -563,3 +563,21 @@ describe('generated Croissant metadata', () => {
     expect((submitted.recordSet as Record<string, unknown>[])[1]?.['@id']).toBe('second-records')
   })
 })
+
+it('retains the descriptive unnamed-column placeholder without fabricating an extract rule', () => {
+  const original = {
+    name: 'Rhea table',
+    distribution: [{ '@id': 'file_1', '@type': 'cr:FileObject', name: 'data.tsv' }],
+    recordSet: [{ '@id': 'records', name: 'records', field: [{
+      '@id': 'records/unnamed', name: 'Unnamed_column_1', dataType: 'sc:Integer',
+      description: 'Column 1 has a blank header in the original file. The field name is a generated placeholder; no executable column extraction is specified.',
+      source: { fileObject: { '@id': 'file_1' } },
+    }] }],
+  }
+  const draft = datasetUIStateDraftFromCroissantFile(original, emptyDataset)
+  const output = datasetDraftToDocument(draft)
+  const recordSet = (output.recordSet as Array<{ field: Array<{ source: Record<string, unknown>; description: string }> }>)[0]
+  expect(recordSet.field[0].source).toEqual({ fileObject: { '@id': 'file_1' } })
+  expect(recordSet.field[0].source).not.toHaveProperty('extract')
+  expect(recordSet.field[0].description).toContain('generated placeholder')
+})

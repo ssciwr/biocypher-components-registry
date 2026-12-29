@@ -880,6 +880,20 @@ function datasetFileObjectId(dataset: DatasetDraft) {
   return textValue(distribution?.['@id']) || dataset.filename.trim()
 }
 
+/** Identify only native-generated placeholders, using the original metadata even after edits. */
+export function isUnnamedGeneratedField(
+  dataset: DatasetDraft,
+  recordSet: DatasetRecordSetDraft | undefined,
+  field: DatasetDatasetManualField,
+): boolean {
+  if (dataset.mode !== 'generate' || field.uploadedIndex === undefined) return false
+  const originalRecordSet = recordList(dataset.uploadedDocument?.recordSet)[recordSet?.uploadedIndex ?? 0]
+  const original = recordList(originalRecordSet?.field)[field.uploadedIndex]
+  if (!original || !isRecord(original.source) || 'extract' in original.source) return false
+  return typeof original.description === 'string'
+    && /^Column [1-9][0-9]* has a blank header in the original file\. The field name is a generated placeholder; no executable column extraction is specified\.$/.test(original.description)
+}
+
 function fieldsFromRecordSet(recordSet?: Record<string, unknown>) {
   const rawFields = recordSet?.field
   let fields: Record<string, unknown>[] = []

@@ -38,6 +38,7 @@ class InferredField:
     examples: list[Any] = field(default_factory=list)
     description: str = ""
     repeated: bool = False
+    unnamed_position: int | None = None
 
 
 @dataclass(slots=True)

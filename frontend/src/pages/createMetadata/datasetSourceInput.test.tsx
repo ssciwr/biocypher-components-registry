@@ -42,6 +42,7 @@ describe('source file checklist', () => {
     }
     const markup = renderSelection({ kind: 'file', name: 'data.txt', entries: [entry] })
     expect(markup).toContain('Choose the separator to read this table.')
+    expect(markup).toContain('Retry inspection')
     expect(renderSelection({ kind: 'file', name: 'data.txt', entries: [{ ...entry, excluded: true }] })).not.toContain('Separator for')
   })
 
@@ -66,4 +67,17 @@ describe('source file checklist', () => {
     expect(markup).not.toContain('checked=""')
     expect(markup).toContain('Select at least one source file to include.')
   })
+})
+
+it('shows mismatch, unnamed header warning, and replacement controls', () => {
+  const file = new File([',id\n0,1\n'], 'data.tsv')
+  const markup = renderSelection({ kind: 'file', name: file.name, entries: [{
+    file, relativePath: file.name,
+    txtInspection: { format: 'csv', detected: true, preview: [['', 'id'], ['0', '1']], warning: 'The file has an unnamed column and placeholder metadata.' },
+  }] })
+  expect(markup).toContain('does not match the filename extension')
+  expect(markup).toContain('Unnamed header')
+  expect(markup).toContain('placeholder metadata')
+  expect(markup).toContain('Replace source')
+  expect(markup).toContain('Remove selection')
 })

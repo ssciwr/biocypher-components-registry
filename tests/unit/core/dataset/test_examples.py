@@ -113,3 +113,23 @@ def test_value_selection_is_shared_with_native_inspection():
         "0",
     ]
     assert collect_examples(["value"], 0) == []
+
+
+def test_known_placeholder_does_not_hide_unrelated_unmapped_warning(tmp_path):
+    path = tmp_path / "data.csv"
+    path.write_text(",id\n0,1\n")
+    placeholder = {
+        "name": "Unnamed_column_1",
+        "source": {"fileObject": {"@id": "file"}},
+    }
+    unrelated = field("missing")
+    observed = field("id")
+    document = {"recordSet": [{"field": [placeholder, unrelated, observed]}]}
+    warnings = add_field_examples(
+        document, {"file": ExampleSource(path)}, known_unmapped={id(placeholder)}
+    )
+    assert warnings == [
+        "Column examples unavailable for 1 field(s) without an unambiguous source column."
+    ]
+    assert "examples" not in placeholder
+    assert observed["examples"] == ["1"]

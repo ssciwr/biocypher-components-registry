@@ -3,6 +3,7 @@ import type { DatasetDraft } from './types'
 import { creatorToApiValue, datasetAttributionError, optionalValue } from './utils'
 import { includedSourceEntries } from './datasetSourceSelection'
 import { inspectTextInWorker } from './inspectTabularText'
+import { isInspectableTable } from './tabularText'
 
 const MAX_FILES = 1_000
 const MAX_ARTIFACT_BYTES = 1 * 1024 * 1024
@@ -81,7 +82,7 @@ export async function generateDatasetFromSelection(
   for (const [index, source] of includedEntries.entries()) {
     let format = source.txtInspection?.format
     let kegg = source.txtInspection?.kegg
-    if (source.relativePath.toLowerCase().endsWith('.txt')) {
+    if (isInspectableTable(source.relativePath)) {
       const inspection = source.txtInspection ?? await inspectTextInWorker(source.file, source.txtOverride)
       if (!inspection.format || inspection.error) throw new Error(`${source.relativePath}: ${inspection.error ?? 'Choose the separator.'}`)
       format = inspection.format
@@ -370,7 +371,7 @@ function mediaType(format: LogicalFormat) {
 
 export function sourceFormat(path: string, textFormat?: LogicalFormat): { format: LogicalFormat; compression: Compression } {
   const lower = path.toLowerCase()
-  if (lower.endsWith('.txt') && textFormat) return { format: textFormat, compression: undefined }
+  if (isInspectableTable(lower) && textFormat) return { format: textFormat, compression: undefined }
   if (lower.endsWith('.csv.gz')) return { format: 'csv', compression: 'gzip' }
   if (lower.endsWith('.tsv.gz')) return { format: 'tsv', compression: 'gzip' }
   if (lower.endsWith('.csv')) return { format: 'csv', compression: undefined }

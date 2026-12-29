@@ -1,3 +1,4 @@
+import { hasCollapsedPreviewColumns } from './datasetPreparation'
 import { datasetCreatorRoleLabel } from './utils'
 import type { ReactNode } from 'react'
 import { DocumentArrowUpIcon, PencilSquareIcon, TrashIcon } from '@heroicons/react/24/outline'
@@ -6,6 +7,7 @@ import {
   CreatorEditor,
   DatasetDetailsEditor,
   DatasetGenerateEditor,
+  DatasetSourceInput,
   FileInput,
   SelectInput,
   LicenseSelectInput,
@@ -70,6 +72,9 @@ type DatasetDetailsStepProps = Readonly<{
   datasets: DatasetDraft[]
   datasetManualField: DatasetDatasetManualField
   hideOverview?: boolean
+  onReplaceSource?: (id: string) => void
+  onRegenerateSource?: () => void
+  onDatasetSourceUpload?: (selection: DatasetSourceSelection | null) => void
   isEditingDatasetCreator: boolean
   onAddDatasetCreator: () => void
   onAddManualField: (recordSetIndex?: number) => void
@@ -305,6 +310,7 @@ export function DatasetBasicsStep({
             licenseOptions={licenseOptions}
             onChange={onDatasetDraftChange}
             onSourceFileChange={onDatasetSourceUpload}
+            requirePublicationFields={!datasets.length || Boolean(datasetDraft.sourceSelection)}
             showDistribution={false}
             sourceRequired={!datasets.length}
           />
@@ -370,6 +376,9 @@ export function DatasetDetailsStep({
   datasets,
   datasetManualField,
   hideOverview = false,
+  onReplaceSource,
+  onRegenerateSource,
+  onDatasetSourceUpload,
   isEditingDatasetCreator,
   onAddDatasetCreator,
   onAddManualField,
@@ -411,6 +420,23 @@ export function DatasetDetailsStep({
                 Only fields you explicitly edit are changed; unrepresented Croissant properties remain untouched.
               </p>
             ) : null}
+            {selectedDataset.mode === 'generate' && selectedDataset.uploadedDocument
+              && hasCollapsedPreviewColumns(selectedDataset, selectedDataset.uploadedDocument) ? (
+                <p role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">The saved metadata has one combined field, but the file preview has multiple columns. Restart the backend, then regenerate this dataset from its source.</p>
+              ) : null}
+            {selectedDataset.mode === 'generate' && (hideOverview && onDatasetSourceUpload ? (
+              <div className="grid gap-2 rounded-xl border border-slate-200 bg-white p-4">
+                <DatasetSourceInput selection={selectedDataset.sourceSelection} onChange={onDatasetSourceUpload} />
+                <p className="text-sm text-slate-600">Regeneration replaces the detected fields. The previous result remains available if you cancel or generation fails.</p>
+                {selectedDataset.sourceSelection && onRegenerateSource ? (
+                  <button className="w-fit rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold disabled:opacity-50" disabled={selectedDataset.sourceNeedsRegeneration} onClick={onRegenerateSource} type="button">
+                    {selectedDataset.sourceNeedsRegeneration ? 'Regeneration requested' : 'Regenerate from selected source'}
+                  </button>
+                ) : null}
+              </div>
+            ) : onReplaceSource ? (
+              <button className="w-fit rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold" onClick={() => onReplaceSource(selectedDataset.id)} type="button">Replace or regenerate source</button>
+            ) : null)}
             <DatasetDetailsEditor
               dataset={selectedDataset}
               datasetManualField={datasetManualField}
@@ -554,7 +580,7 @@ function DatasetOverviewTable({
           <tr>
             <th className="w-[35%] px-4 py-3">Dataset</th>
             <th className="px-4 py-3">Description</th>
-            <th className="w-32 px-4 py-3">Source</th>
+            <th className="w-32 px-4 py-3 text-center">Source</th>
             <th className="w-40 px-4 py-3 text-right">Actions</th>
           </tr>
         </thead>
@@ -573,8 +599,8 @@ function DatasetOverviewTable({
                 <td className="max-w-xs px-4 py-3 text-slate-700" title={dataset.description || 'No description yet'}>
                   <span className="block truncate">{dataset.description || 'No description yet'}</span>
                 </td>
-                <td className="px-4 py-3 text-slate-700">
-                  <span className="inline-flex rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+                <td className="px-4 py-3 text-center text-slate-700">
+                  <span className="inline-flex justify-center rounded-full bg-blue-50 px-3 py-1 text-center text-xs font-semibold text-blue-700">
                     {dataset.mode === 'upload' ? 'Croissant file' : 'Sample file'}
                   </span>
                 </td>

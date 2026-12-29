@@ -71,6 +71,8 @@ export type DatasetDraft = {
   sha256: string
   sourceRelation: DatasetSourceRelation
   sourceSelection?: DatasetSourceSelection
+  sourceNeedsRegeneration?: boolean
+  sourceIdentityChanged?: boolean
   sourceFileName: string
   sourceUrl: string
   uploadedDocument?: Record<string, unknown>

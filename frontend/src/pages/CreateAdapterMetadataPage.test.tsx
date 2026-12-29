@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { MetadataValidationResponse, ValidationCheckResponse } from '../api/client'
-import { CapacityWaitPanel, MetadataReadyPanel } from './CreateAdapterMetadataPage'
+import { CapacityWaitPanel, MetadataFormFooter, MetadataReadyPanel } from './CreateAdapterMetadataPage'
 
 function validation(isValid: boolean, warnings: string[] = []): MetadataValidationResponse {
   return {
@@ -125,4 +125,28 @@ describe('dataset generation capacity status', () => {
     expect(html).toContain('Retrying admission now. Your prepared dataset remains unchanged.')
     expect(html.match(/disabled=""/g)).toHaveLength(2)
   })
+})
+
+
+it('places status messages above the wrapping navigation actions', () => {
+  const html = renderToStaticMarkup(<MetadataFormFooter
+    addDatasetAction={<button>Add another dataset</button>}
+    backAction={<button>Back</button>}
+    capacityWait={null}
+    continueAction={null}
+    datasetAction={null}
+    editingDatasetAction={null}
+    error={null}
+    generateAction={<button>Generate adapter Croissant file</button>}
+    isEditingDataset={false}
+    isReviewingDatasets
+    selectedDataset={undefined}
+    selectedDatasetAction={null}
+    step={3}
+    warning={['An unrelated warning', 'Another warning']}
+  />)
+  expect(html.indexOf('An unrelated warning')).toBeLessThan(html.indexOf('>Back</button>'))
+  expect(html).toContain('<p>An unrelated warning</p><p>Another warning</p>')
+  expect(html).toContain('flex-wrap items-center justify-between')
+  expect(html).toContain('>Generate adapter Croissant file</button>')
 })

@@ -50,7 +50,10 @@ def dataset_fields(document: dict[str, Any]) -> Iterator[dict[str, Any]]:
 
 
 def add_field_examples(
-    document: dict[str, Any], sources: dict[str, ExampleSource]
+    document: dict[str, Any],
+    sources: dict[str, ExampleSource],
+    *,
+    known_unmapped: set[int] | None = None,
 ) -> list[str]:
     """Attach one source value per directly mapped column, in place.
 
@@ -84,7 +87,8 @@ def add_field_examples(
             or not isinstance(column, str)
             or mapping.get("transform")
         ):
-            unmapped += 1
+            if known_unmapped is None or id(field) not in known_unmapped:
+                unmapped += 1
             continue
         pending.setdefault(file_id, {}).setdefault(column, []).append(field)
 

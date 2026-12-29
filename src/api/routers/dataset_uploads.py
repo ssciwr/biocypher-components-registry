@@ -21,7 +21,8 @@ from src.api.schemas.dataset_uploads import (
 )
 from src.api.schemas.metadata import MetadataValidationResponse
 from src.core.dataset.backends.auto_select import select_generator
-from src.core.dataset.examples import ExampleSource, add_field_examples
+from src.core.dataset.backends.native import is_generated_unnamed_field
+from src.core.dataset.examples import ExampleSource, add_field_examples, dataset_fields
 from src.core.dataset.request import GenerationRequest
 from src.core.dataset.service import execute_request as execute_dataset_request
 from src.core.dataset.upload.errors import UploadSessionError
@@ -243,7 +244,10 @@ async def delete_upload_session(
 def _generate_and_reconcile(
     session: UploadSession,
 ) -> tuple[dict[str, object], Literal["croissant-baker", "native"], list[str]]:
-    from src.core.dataset.upload.tabular_text import prepare_text_artifacts
+    from src.core.dataset.upload.tabular_text import (
+        has_unnamed_columns,
+        prepare_text_artifacts,
+    )
 
     prepare_text_artifacts(session)
     output_path = session.root / "dataset.jsonld"
@@ -267,11 +271,19 @@ def _generate_and_reconcile(
     )
     requested_generator = options.generator
     has_kegg = any(entry.logical_format == "kegg" for entry in session.entries.values())
+    has_unnamed = has_unnamed_columns(session)
     if has_kegg and requested_generator == "croissant-baker":
         raise UploadSessionError("KEGG text requires the native metadata generator.")
+    if has_unnamed and requested_generator == "croissant-baker":
+        raise UploadSessionError(
+            "Unnamed columns require the native metadata generator."
+        )
     if requested_generator == "auto":
-        selected, _ = select_generator(request)
-        generator_name = selected.name
+        if has_unnamed:
+            generator_name = "native"
+        else:
+            selected, _ = select_generator(request)
+            generator_name = selected.name
     else:
         generator_name = requested_generator
     if has_kegg and generator_name != "native":
@@ -300,7 +312,18 @@ def _generate_and_reconcile(
                 max_bytes=MAX_ARTIFACT_BYTES,
                 format="kegg" if entry.logical_format == "kegg" else "delimited",
             )
-    example_warnings = add_field_examples(document, sources)
+    known_unmapped = (
+        {
+            id(field)
+            for field in dataset_fields(document)
+            if is_generated_unnamed_field(field)
+        }
+        if has_unnamed and generator_name == "native"
+        else set()
+    )
+    example_warnings = add_field_examples(
+        document, sources, known_unmapped=known_unmapped
+    )
     reconciled = reconcile_generated_metadata(document, session)
     return reconciled, generator_name, [*result.warnings, *example_warnings]
 

@@ -89,7 +89,7 @@ describe('browser dataset preparation', () => {
         { id: 'upstream', name: 'Jon', creatorType: 'Person', affiliation: '', email: '', orcid: '', url: '', role: 'upstream_creator' },
       ],
       sourceSelection: { kind: 'folder', name: 'STITCH', entries: [
-        { file: new File(['id\n1'], 'actions.tsv'), relativePath: 'nested/actions.tsv' },
+        { file: new File(['id\tname\n1\tone'], 'actions.tsv'), relativePath: 'nested/actions.tsv', txtInspection: { format: 'tsv', detected: true, preview: [['id', 'name'], ['1', 'one']] } },
         { file: new File(['citation'], 'citation.bibtex'), relativePath: 'citation.bibtex', excluded: true },
       ] },
     })
@@ -127,7 +127,7 @@ describe('browser dataset preparation', () => {
       contentUrl: 'https://example.org/pre-generation-override.csv',
       creators: [{ id: 'creator', name: 'Example', creatorType: 'Organization', affiliation: '', email: '', orcid: '', url: '' }],
       sourceSelection: { kind: 'file', name: 'data.csv', entries: [
-        { file: new File(['id\n1'], 'data.csv'), relativePath: 'data.csv' },
+        { file: new File(['id,name\n1,one'], 'data.csv'), relativePath: 'data.csv', txtInspection: { format: 'csv', detected: true, preview: [['id', 'name'], ['1', 'one']] } },
       ] },
     })
     await vi.runAllTimersAsync()
@@ -162,6 +162,7 @@ describe('browser dataset preparation', () => {
   it('resolves TXT only with an explicit logical format and rejects TXT gzip', () => {
     expect(sourceFormat('human-sMOL.txt', 'tsv')).toEqual({ format: 'tsv', compression: undefined })
     expect(sourceFormat('TABLE.TXT', 'csv')).toEqual({ format: 'csv', compression: undefined })
+    expect(sourceFormat('data.tsv', 'csv')).toEqual({ format: 'csv', compression: undefined })
     expect(() => sourceFormat('table.txt')).toThrow('selected separator')
     expect(() => sourceFormat('table.txt.gz', 'csv')).toThrow('Unsupported')
   })
@@ -281,4 +282,37 @@ describe('browser dataset preparation', () => {
       null,
     ])
   })
+})
+
+it('uploads the original bytes and identity when the delimiter differs from the extension', async () => {
+  vi.useFakeTimers()
+  const file = new File(['id,name\n1,Alice\n'], 'data.tsv')
+  vi.stubGlobal('Worker', class {
+    onmessage?: (event: { data: { id: string; sha256: string } }) => void
+    postMessage({ id }: { id: string }) { this.onmessage?.({ data: { id, sha256: 'a'.repeat(64) } }) }
+    terminate() {}
+  })
+  const fetchMock = vi.fn(async (url: string) => new Response(JSON.stringify(
+    url === '/api/v1/metadata/upload-sessions' ? { kind: 'session', session_id: 'test', token: 'token' }
+      : url.endsWith('/test') ? { status: 'complete', result: { metadata: {}, warnings: [] } } : { status: 'ok' },
+  ), { status: 200 }))
+  vi.stubGlobal('fetch', fetchMock)
+  try {
+    const pending = generateDatasetFromSelection({ ...emptyDataset,
+      creators: [{ id: 'group', name: 'Group', creatorType: 'Organization', affiliation: '', email: '', orcid: '', url: '' }],
+      sourceSelection: { kind: 'file', name: file.name, entries: [{ file, relativePath: file.name,
+        txtInspection: { format: 'csv', detected: true, preview: [['id', 'name'], ['1', 'Alice']] },
+      }] },
+    })
+    await vi.runAllTimersAsync()
+    await pending
+    const admission = JSON.parse((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body as string)
+    expect(admission.entries[0]).toMatchObject({ relative_path: 'data.tsv', logical_format: 'csv', original_size: file.size })
+    const upload = fetchMock.mock.calls.find(([url]) => url.includes('/artifacts/')) as unknown as [string, RequestInit]
+    expect(upload[1].body).toBe(file)
+    expect((upload[1].headers as Record<string, string>)['X-Original-SHA256']).toBe('a'.repeat(64))
+  } finally {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  }
 })

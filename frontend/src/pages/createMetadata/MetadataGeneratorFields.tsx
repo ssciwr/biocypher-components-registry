@@ -14,11 +14,12 @@ import { citationTextFromBibtexFile } from './citation'
 import { includedSourceEntries, selectionFromFile, selectionFromFolderFiles, setSourceEntryIncluded, setSourceTextFormat } from './datasetSourceSelection'
 import { fieldDataTypeOptions } from './fieldDataTypes'
 import { inspectTextInWorker } from './inspectTabularText'
-import type { TextFormat } from './tabularText'
+import { isInspectableTable, type TextFormat } from './tabularText'
 import type { KeggProgress } from './kegg'
 import { KeggInspectionSummary } from './KeggInspectionSummary'
 import { KeggRecordStructure } from './KeggRecordStructure'
 import { isRheaRecordSet } from './keggRecordStructure'
+import { isUnnamedGeneratedField } from './utils'
 
 type TextInputProps = Readonly<{
   fillHeight?: boolean
@@ -450,7 +451,7 @@ export function DatasetSourceInput({ onChange, required = false, selection }: Da
 
   useEffect(() => {
     if (!selection) return
-    const pending = selection.entries.filter(entry => !entry.excluded && entry.relativePath.toLowerCase().endsWith('.txt') && !entry.txtInspection)
+    const pending = selection.entries.filter(entry => !entry.excluded && isInspectableTable(entry.relativePath) && !entry.txtInspection)
     if (!pending.length) return
     const controller = new AbortController()
     inspectionController.current = controller
@@ -462,7 +463,10 @@ export function DatasetSourceInput({ onChange, required = false, selection }: Da
       }))
       if (!controller.signal.aborted) onChange({ ...selection, entries: selection.entries.map(entry => results.has(entry.file) ? { ...entry, txtInspection: results.get(entry.file) } : entry) })
     })().catch(error => {
-      if (!controller.signal.aborted) setSelectionError(error instanceof Error ? error.message : 'Could not inspect the text table.')
+      if (!controller.signal.aborted) {
+        const message = error instanceof Error ? error.message : 'Could not inspect the text table.'
+        onChange({ ...selection, entries: selection.entries.map(entry => pending.includes(entry) ? { ...entry, txtInspection: { detected: false, preview: [], error: message } } : entry) })
+      }
     })
     return () => controller.abort()
   }, [selection, onChange])
@@ -516,7 +520,7 @@ export function DatasetSourceInput({ onChange, required = false, selection }: Da
       <span className="flex items-center gap-1.5">
         <span>Source dataset file or folder{required ? ' *' : ''}</span>
         <HelpTooltip label="Source dataset file or folder">
-          UTF-8 CSV/TSV, tabular TXT, Rhea KEGG TXT, and Gzip-compressed CSV/TSV are supported. Rhea files receive a complete local statistics scan. For tabular TXT, review the separator. Large or compressed files are sampled in your browser; source data is never retained.
+          UTF-8 CSV/TSV, tabular TXT, Rhea KEGG TXT, and Gzip-compressed CSV/TSV are supported. Rhea files receive a complete local statistics scan. For uncompressed tables, review the separator and preview. Large or compressed files are sampled in your browser; source data is never retained.
         </HelpTooltip>
       </span>
       <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-4 text-sm font-normal text-slate-700">
@@ -528,7 +532,7 @@ export function DatasetSourceInput({ onChange, required = false, selection }: Da
           onClick={() => setPickerOpen((open) => !open)}
           type="button"
         >
-          Browse source…
+          {selection ? 'Replace source…' : 'Browse source…'}
         </button>
         {pickerOpen ? (
           <div
@@ -557,13 +561,14 @@ export function DatasetSourceInput({ onChange, required = false, selection }: Da
           </div>
         ) : null}
         </div>
+        {selection ? <button className="mt-3 block text-sm font-semibold text-slate-700 underline" onClick={() => { onChange(null); setSelectionError(null) }} type="button">Remove selection</button> : null}
         <input
           accept=".csv,.tsv,.txt,.csv.gz,.tsv.gz,text/csv,text/tab-separated-values,text/plain,application/gzip"
           aria-label="Source dataset file"
           className="sr-only"
           onChange={(event) => {
             const file = event.target.files?.item(0)
-            onChange(file ? selectionFromFile(file) : null)
+            if (file) onChange(selectionFromFile(file))
             setSelectionError(null)
             event.target.value = ''
           }}
@@ -575,10 +580,9 @@ export function DatasetSourceInput({ onChange, required = false, selection }: Da
           className="sr-only"
           onChange={(event) => {
             try {
-              onChange(event.target.files ? selectionFromFolderFiles(event.target.files) : null)
+              if (event.target.files?.length) onChange(selectionFromFolderFiles(event.target.files))
               setSelectionError(null)
             } catch (error) {
-              onChange(null)
               setSelectionError(error instanceof Error ? error.message : 'Could not read the selected folder.')
             }
             event.target.value = ''
@@ -609,7 +613,7 @@ export function DatasetSourceInput({ onChange, required = false, selection }: Da
               {!entry.excluded && (entry.txtInspection?.format === 'kegg' || (!entry.txtInspection && keggProgress.has(entry.file))) ? (
                 <KeggInspectionSummary name={entry.relativePath} size={entry.file.size} inspection={entry.txtInspection}
                   progress={keggProgress.get(entry.file)} onCancel={() => cancelInspection(entry.file)} onRetry={() => retryInspection(entry.file)} />
-              ) : !entry.excluded && entry.relativePath.toLowerCase().endsWith('.txt') ? (
+              ) : !entry.excluded && isInspectableTable(entry.relativePath) ? (
                 <div className="ml-9 mb-3 grid gap-2 text-xs font-normal">
                   <label className="flex items-center gap-2">
                     Separator
@@ -627,9 +631,12 @@ export function DatasetSourceInput({ onChange, required = false, selection }: Da
                   {!entry.txtInspection ? <p role="status">Inspecting table…</p> : entry.txtInspection.error ? (
                     <p role="alert" className="text-red-700">{entry.txtInspection.error}</p>
                   ) : <p>{entry.txtInspection.detected ? 'Detected separator. ' : ''}{entry.txtInspection.preview[0]?.length} columns. Your original filename is preserved.</p>}
+                  {entry.txtInspection?.warning ? <p role="status" className="text-amber-800">{entry.txtInspection.warning}</p> : null}
+                  {entry.txtInspection?.format && entry.txtInspection.format !== 'kegg' && /\.(csv|tsv)$/i.test(entry.relativePath) && !entry.relativePath.toLowerCase().endsWith(`.${entry.txtInspection.format}`) ? <p role="status" className="text-amber-800">The detected or selected separator does not match the filename extension. The source filename and bytes are unchanged.</p> : null}
+                  {entry.txtInspection?.error ? <button className="w-fit underline" onClick={() => retryInspection(entry.file)} type="button">Retry inspection</button> : null}
                   {entry.txtInspection?.preview.length ? (
                     <div className="overflow-x-auto"><table aria-label={`Preview of ${entry.relativePath}`} className="text-left">
-                      <thead><tr>{entry.txtInspection.preview[0].map((cell, index) => <th className="max-w-48 truncate border border-slate-200 px-2 py-1" scope="col" key={index}>{cell}</th>)}</tr></thead>
+                      <thead><tr>{entry.txtInspection.preview[0].map((cell, index) => <th className="max-w-48 truncate border border-slate-200 px-2 py-1" scope="col" key={index}>{cell || <em>Unnamed header</em>}</th>)}</tr></thead>
                       <tbody>{entry.txtInspection.preview.slice(1).map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, cellIndex) => <td className="max-w-48 truncate border border-slate-200 px-2 py-1" key={cellIndex}>{cell}</td>)}</tr>)}</tbody>
                     </table></div>
                   ) : null}
@@ -1208,6 +1215,9 @@ export function DatasetDetailsEditor({
                           onChange={(event) => onFieldChange(editedRecordSetIndex, field.id, 'name', event.target.value)}
                           value={field.name}
                         />
+                        {isUnnamedGeneratedField(dataset, selectedRecordSet, field) ? (
+                          <p className="mt-2 text-xs leading-5 text-amber-800">This column has no name in the source file. A placeholder name is shown; automatic extraction and examples are unavailable for this column.</p>
+                        ) : null}
                       </td>
                       <td className="px-4 py-3 align-top">
                         <select

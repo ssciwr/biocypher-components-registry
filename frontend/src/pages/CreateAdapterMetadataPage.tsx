@@ -1,3 +1,5 @@
+import { isInspectableTable } from './createMetadata/tabularText'
+import { sameSourceFiles, sameSourceInterpretation } from './createMetadata/datasetSourceSelection'
 import { useEffect, useRef, useState, type ReactNode, type SubmitEvent } from 'react'
 import { ArrowDownTrayIcon, CheckCircleIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline'
 import {
@@ -220,7 +222,7 @@ function MetadataStepContent({
   return null
 }
 
-function MetadataFormFooter({
+export function MetadataFormFooter({
   addDatasetAction,
   backAction,
   capacityWait,
@@ -249,31 +251,35 @@ function MetadataFormFooter({
   selectedDataset: DatasetDraft | undefined
   selectedDatasetAction: ReactNode
   step: MetadataStep
-  warning: string | null
+  warning: string[] | string | null
 }>) {
+  // Existing sessions may still hold the previous single-string warning after hot reload.
+  const warnings = Array.isArray(warning) ? warning : warning ? [warning] : []
   return (
-    <div className="flex flex-col gap-4 border-t border-slate-200 pt-8 md:flex-row md:items-center md:justify-between">
-      <div className="flex gap-3">
-        {!isEditingDataset && (step === 2 || isReviewingDatasets) ? backAction : null}
-      </div>
-      <div className="flex flex-col gap-4 md:items-end">
-        {capacityWait ? <CapacityWaitPanel wait={capacityWait} /> : null}
-        {error ? (
-          <p className="w-full rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 md:min-w-96">{error}</p>
-        ) : null}
-        {warning ? (
-          <p className="w-full rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 md:min-w-96">{warning}</p>
-        ) : null}
-        {step === 1 ? continueAction : null}
-        {step === 2 && !isEditingDataset ? datasetAction : null}
-        {isEditingDataset ? editingDatasetAction : null}
-        {step >= 3 && !isEditingDataset && selectedDataset ? selectedDatasetAction : null}
-        {isReviewingDatasets ? (
-          <div className="flex flex-wrap justify-end gap-3">
+    <div className="grid min-w-0 gap-4 border-t border-slate-200 pt-8">
+      {capacityWait ? <CapacityWaitPanel wait={capacityWait} /> : null}
+      {error ? (
+        <p className="w-full rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>
+      ) : null}
+      {warnings.length ? (
+        <div className="grid w-full gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          {warnings.map((message, index) => <p key={`${index}:${message}`}>{message}</p>)}
+        </div>
+      ) : null}
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-3">
+          {!isEditingDataset && (step === 2 || isReviewingDatasets) ? backAction : null}
+        </div>
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-3">
+          {step === 1 ? continueAction : null}
+          {step === 2 && !isEditingDataset ? datasetAction : null}
+          {isEditingDataset ? editingDatasetAction : null}
+          {step >= 3 && !isEditingDataset && selectedDataset ? selectedDatasetAction : null}
+          {isReviewingDatasets ? <>
             {addDatasetAction}
             {generateAction}
-          </div>
-        ) : null}
+          </> : null}
+        </div>
       </div>
     </div>
   )
@@ -304,7 +310,8 @@ function metadataPageViewState({
   const generatedMetadataJson = generatedMetadata
     ? JSON.stringify(generatedMetadata, undefined, 2)
     : ''
-  let datasetSubmitLabel = datasetDraft.mode === 'generate' ? 'Add dataset details' : 'Add dataset'
+  let datasetSubmitLabel = form.datasets.length && !datasetDraft.sourceSelection && !datasetDraft.uploadedDocument
+    ? 'Continue' : datasetDraft.mode === 'generate' ? 'Add dataset details' : 'Add dataset'
   if (isPreparingDatasets) {
     datasetSubmitLabel = editingDatasetId ? 'Saving changes...' : 'Saving dataset...'
   } else if (editingDatasetId) {
@@ -343,16 +350,16 @@ function CreateAdapterMetadataPage() {
   const [selectedDatasetId, setSelectedDatasetId] = useState<string | null>(null)
   const [step, setStep] = useState<MetadataStep>(1)
   const [error, setError] = useState<string | null>(null)
-  const [warning, setWarning] = useState<string | null>(null)
+  const [warning, setWarning] = useState<string[] | string | null>([])
   const [generatedMetadata, setGeneratedMetadata] = useState<Record<string, unknown> | null>(null)
   const [generationValidation, setGenerationValidation] = useState<MetadataValidationResponse | null>(null)
   const [isGenerating, setIsGenerating] = useState(false) // flow controlling to avoid issues
   const [isPreparingDatasets, setIsPreparingDatasets] = useState(false)
   const [capacityWait, setCapacityWait] = useState<DatasetCapacityWait | null>(null)
-  const sourceInspectionBlocked = datasetDraft.sourceSelection?.entries.some(entry => !entry.excluded && (
-    (entry.relativePath.toLowerCase().endsWith('.txt') && !entry.txtInspection)
+  const sourceInspectionBlocked = (!datasetDraft.uploadedDocument || datasetDraft.sourceNeedsRegeneration) && (datasetDraft.sourceSelection?.entries.some(entry => !entry.excluded && (
+    (isInspectableTable(entry.relativePath) && (!entry.txtInspection || Boolean(entry.txtInspection.error)))
     || (entry.txtInspection?.format === 'kegg' && (!entry.txtInspection.kegg?.complete || Boolean(entry.txtInspection.error)))
-  )) ?? false
+  )) ?? false)
 
   useEffect(() => {
     try {
@@ -513,18 +520,17 @@ function CreateAdapterMetadataPage() {
   }
 
   function handleDatasetSourceUpload(selection: DatasetSourceSelection | null) {
-    if (!selection) {
-      return
-    }
-
     setDatasetDraft((current) => ({
       ...current,
-      input: selection.name,
-      sourceSelection: selection,
-      sourceFileName: selection.kind === 'folder'
+      input: selection?.name ?? '',
+      sourceSelection: selection ?? undefined,
+      sourceFileName: !selection ? '' : selection.kind === 'folder'
         ? `${selection.name} (${includedSourceEntries(selection).length} of ${selection.entries.length} files included)`
         : selection.name,
-      uploadedDocument: undefined,
+      sourceIdentityChanged: current.sourceIdentityChanged || (Boolean(current.uploadedDocument)
+        && !sameSourceFiles(current.sourceSelection, selection ?? undefined)),
+      sourceNeedsRegeneration: current.sourceNeedsRegeneration || (Boolean(current.uploadedDocument)
+        && !sameSourceInterpretation(current.sourceSelection, selection ?? undefined)),
     }))
     setError(null)
   }
@@ -611,12 +617,8 @@ function CreateAdapterMetadataPage() {
     }
 
     setError(null)
-    if (form.datasets.length) {
-      setSelectedDatasetId(null)
-      setStep(3)
-    } else {
-      setStep(2)
-    }
+    setSelectedDatasetId(null)
+    setStep(2)
   }
 
   async function prepareDatasetsForDetails(
@@ -627,7 +629,7 @@ function CreateAdapterMetadataPage() {
     const unfinishedKegg = datasetDraft.sourceSelection?.entries.some(entry => !entry.excluded
       && entry.txtInspection?.format === 'kegg'
       && (!entry.txtInspection.kegg?.complete || entry.txtInspection.error))
-    if (unfinishedKegg) {
+    if (unfinishedKegg && (!datasetDraft.uploadedDocument || datasetDraft.sourceNeedsRegeneration)) {
       setError('Complete the Rhea inspection and resolve structural problems first.')
       return
     }
@@ -655,7 +657,7 @@ function CreateAdapterMetadataPage() {
     }
 
     setError(null)
-    setWarning(null)
+    setWarning([])
     setIsPreparingDatasets(true)
     try {
       const { datasets, warnings: generationWarnings } = await prepareDatasetDrafts(
@@ -664,11 +666,13 @@ function CreateAdapterMetadataPage() {
       )
 
       setForm((current) => ({ ...current, datasets }))
-      setDatasetDraft(emptyDataset)
-      setDatasetCreatorDraft(emptyDatasetCreator)
-      setEditingDatasetCreatorId(null)
-      setEditingDatasetId(null)
-      setWarning(generationWarnings.length ? generationWarnings.join(' ') : null)
+      if (editingDatasetId || hasPendingSourceFile || hasPendingCroissantFile) {
+        setDatasetDraft(emptyDataset)
+        setDatasetCreatorDraft(emptyDatasetCreator)
+        setEditingDatasetCreatorId(null)
+        setEditingDatasetId(null)
+      }
+      setWarning(generationWarnings)
       if (shouldGenerateMetadata) {
         await generateMetadata(datasets)
         return
@@ -1043,6 +1047,9 @@ function CreateAdapterMetadataPage() {
                 datasets={form.datasets}
                 datasetManualField={datasetManualField}
                 hideOverview={isEditingDataset}
+                onReplaceSource={editDataset}
+                onRegenerateSource={() => { setDatasetDraft(current => ({ ...current, sourceNeedsRegeneration: true })); setError(null) }}
+                onDatasetSourceUpload={handleDatasetSourceUpload}
                 isEditingDatasetCreator={Boolean(editingDatasetCreatorId)}
                 onAddDatasetCreator={addDatasetCreator}
                 onAddManualField={addManualField}
@@ -1076,7 +1083,7 @@ function CreateAdapterMetadataPage() {
             <MetadataFormFooter
               addDatasetAction={(
                 <button
-                  className="h-12 cursor-pointer rounded-lg bg-slate-200 px-5 text-base font-semibold text-slate-950 hover:bg-slate-300"
+                  className="min-h-12 cursor-pointer rounded-lg bg-slate-200 px-5 py-2 text-base font-semibold text-slate-950 hover:bg-slate-300"
                   onClick={() => {
                     setDatasetDraft(emptyDataset)
                     setDatasetCreatorDraft(emptyDatasetCreator)
@@ -1092,34 +1099,35 @@ function CreateAdapterMetadataPage() {
               )}
               backAction={(
                 <button
-                  className="h-12 cursor-pointer rounded-lg border border-slate-200 bg-white px-5 text-base font-semibold text-slate-950 hover:border-blue-300 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="min-h-12 cursor-pointer rounded-lg border border-slate-200 bg-white px-5 py-2 text-base font-semibold text-slate-950 hover:border-blue-300 disabled:cursor-not-allowed disabled:opacity-50"
                   disabled={isGenerating || isPreparingDatasets}
                   onClick={() => {
                     setError(null)
                     setSelectedDatasetId(null)
-                    setStep(1)
+                    setStep(step >= 3 ? 2 : 1)
                     globalThis.requestAnimationFrame(() => {
                       formRef.current?.scrollIntoView({ block: 'start' })
                     })
                   }}
                   type="button"
                 >
-                  {step >= 3 ? 'Edit adapter details' : 'Back'}
+                  Back
                 </button>
               )}
               capacityWait={capacityWait}
-              continueAction={<button className="h-12 rounded-lg bg-blue-600 px-5 text-base font-semibold text-white hover:bg-blue-700" type="submit">Continue</button>}
-              datasetAction={<button className="h-12 cursor-pointer rounded-lg bg-blue-600 px-5 text-base font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-400" disabled={isPreparingDatasets || sourceInspectionBlocked} type="submit">{datasetSubmitLabel}</button>}
+              continueAction={<button className="min-h-12 rounded-lg bg-blue-600 px-5 py-2 text-base font-semibold text-white hover:bg-blue-700" type="submit">Continue</button>}
+              datasetAction={<button className="min-h-12 cursor-pointer rounded-lg bg-blue-600 px-5 py-2 text-base font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-400" disabled={isPreparingDatasets || sourceInspectionBlocked} type="submit">{datasetSubmitLabel}</button>}
               editingDatasetAction={(
                 <div className="flex flex-wrap justify-end gap-3">
-                  <button className="h-12 cursor-pointer rounded-lg bg-blue-600 px-5 text-base font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-400" disabled={isPreparingDatasets || sourceInspectionBlocked} onClick={(event) => {
+                  <button className="min-h-12 rounded-lg border border-slate-300 px-5 py-2" disabled={isPreparingDatasets} onClick={() => { setEditingDatasetId(null); setDatasetDraft(emptyDataset); setDatasetCreatorDraft(emptyDatasetCreator); setEditingDatasetCreatorId(null); setError(null) }} type="button">Cancel changes</button>
+                  <button className="min-h-12 cursor-pointer rounded-lg bg-blue-600 px-5 py-2 text-base font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-400" disabled={isPreparingDatasets || sourceInspectionBlocked} onClick={(event) => {
                     if (validateDatasetDetails(event.currentTarget.form)) void prepareDatasetsForDetails(3, false, true)
-                  }} type="button">{isPreparingDatasets ? 'Saving dataset...' : 'Save this dataset'}</button>
+                  }} type="button">{isPreparingDatasets ? 'Saving dataset...' : datasetDraft.sourceNeedsRegeneration ? 'Regenerate and save' : 'Save this dataset'}</button>
                 </div>
               )}
               error={error}
               generateAction={(
-                <button className="inline-flex h-12 cursor-pointer items-center justify-center gap-3 rounded-lg bg-blue-600 px-5 text-base font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-400" disabled={isGenerating} type="submit">
+                <button className="inline-flex min-h-12 cursor-pointer items-center justify-center gap-3 rounded-lg bg-blue-600 px-5 py-2 text-base font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-400" disabled={isGenerating} type="submit">
                   {isGenerating ? 'Generating...' : 'Generate adapter Croissant file'}
                   <ArrowDownTrayIcon className="h-5 w-5" aria-hidden="true" />
                 </button>
@@ -1129,7 +1137,7 @@ function CreateAdapterMetadataPage() {
               selectedDataset={selectedDataset}
               selectedDatasetAction={(
                 <div className="flex flex-wrap justify-end gap-3">
-                  <button className="h-12 cursor-pointer rounded-lg bg-blue-600 px-5 text-base font-semibold text-white hover:bg-blue-700" onClick={(event) => {
+                  <button className="min-h-12 cursor-pointer rounded-lg bg-blue-600 px-5 py-2 text-base font-semibold text-white hover:bg-blue-700" onClick={(event) => {
                     if (validateDatasetDetails(event.currentTarget.form)) setSelectedDatasetId(null)
                   }} type="button">Save this dataset</button>
                 </div>

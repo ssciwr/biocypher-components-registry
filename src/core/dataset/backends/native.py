@@ -25,6 +25,24 @@ from src.core.shared.licenses import normalize_license_url
 from src.core.validation.dataset import validate_dataset
 
 
+def is_generated_unnamed_field(field: dict[str, Any]) -> bool:
+    """Recognize the native generator's descriptive, non-extractable placeholder."""
+    description = field.get("description")
+    source = field.get("source")
+    return (
+        isinstance(description, str)
+        and re.fullmatch(
+            r"Column [1-9][0-9]* has a blank header in the original file\. "
+            r"The field name is a generated placeholder; "
+            r"no executable column extraction is specified\.",
+            description,
+        )
+        is not None
+        and isinstance(source, dict)
+        and "extract" not in source
+    )
+
+
 class NativeDatasetGenerator(DatasetGenerator):
     """Invoke native generation through the common bounded process boundary."""
 
@@ -189,6 +207,21 @@ class NativeDatasetBuilder:
                 )
                 for field in inspection.fields
             ]
+            unnamed_count = 0
+            for generated, observed in zip(fields, inspection.fields, strict=True):
+                if observed.unnamed_position is not None:
+                    unnamed_count += 1
+                    generated["source"].pop("extract", None)
+                    generated["description"] = (
+                        f"Column {observed.unnamed_position} has a blank header in the "
+                        "original file. The field name is a generated placeholder; "
+                        "no executable column extraction is specified."
+                    )
+            if unnamed_count:
+                warnings.append(
+                    f"{unnamed_count} unnamed column(s) have placeholder field names "
+                    "and no executable column extraction."
+                )
             if not inspection.is_tabular:
                 for generated, observed in zip(fields, inspection.fields, strict=True):
                     # A provenance link is not a fabricated CSV extraction rule.

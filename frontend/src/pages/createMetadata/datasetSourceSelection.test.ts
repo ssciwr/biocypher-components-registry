@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { includedSourceEntries, selectionFromFile, selectionFromFolderFiles, setSourceEntryIncluded, setSourceTextFormat } from './datasetSourceSelection'
+import { includedSourceEntries, sameSourceInterpretation, selectionFromFile, selectionFromFolderFiles, setSourceEntryIncluded, setSourceTextFormat } from './datasetSourceSelection'
 
 describe('dataset source selection', () => {
   it('invalidates TXT previews on separator change while preserving original files and other entries', () => {
@@ -54,4 +54,15 @@ describe('dataset source selection', () => {
       'nested/second.csv',
     ])
   })
+})
+
+
+it('distinguishes source changes from inspection updates', () => {
+  const file = new File(['id,name\n1,Alice\n'], 'table.tsv')
+  const initial = selectionFromFile(file)
+  const inspected = { ...initial, entries: [{ ...initial.entries[0], txtInspection: { format: 'csv' as const, detected: true, preview: [['id', 'name']] } }] }
+  expect(sameSourceInterpretation(initial, inspected)).toBe(true)
+  expect(sameSourceInterpretation(initial, setSourceTextFormat(inspected, 0, 'tsv'))).toBe(false)
+  expect(sameSourceInterpretation(initial, selectionFromFile(new File(['id,name\n1,Alice\n'], 'table.tsv')))).toBe(false)
+  expect(sameSourceInterpretation(initial, undefined)).toBe(false)
 })

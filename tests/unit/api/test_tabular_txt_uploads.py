@@ -1,5 +1,6 @@
 """Tabular TXT uses the same generation and reconciliation path as CSV/TSV."""
 
+import gzip
 import hashlib
 import json
 import os
@@ -197,7 +198,6 @@ def test_native_reconciliation_keeps_overlapping_file_and_record_ids(
     [
         b"prose\nmore prose\n",
         b"id,id\n1,2\n",
-        b"id,\n1,2\n",
         b"id,note\n",
         b"id,note\n1,2,3\n",
         b'id,note\n1,"unfinished',
@@ -294,3 +294,112 @@ def test_txt_http_session_cleans_staged_files(tmp_path, monkeypatch, generation_
         else:
             assert result["result"]["metadata"]["distribution"][0]["sha256"] == digest
             assert result["result"]["validation"]["is_valid"]
+
+
+@pytest.mark.parametrize("backend", ["croissant-baker", "native"])
+def test_mismatched_extension_keeps_original_identity(tmp_path, monkeypatch, backend):
+    raw = b"id,name\n1,Alice\n"
+    session = session_for(tmp_path, monkeypatch, backend, [("data.tsv", "csv", raw)])
+    document, _, _ = _generate_and_reconcile(session)
+    entry = next(iter(session.entries.values()))
+    distribution = document["distribution"][0]
+    assert distribution["name"] == "data.tsv"
+    assert distribution["contentUrl"] == "https://example.org/data.tsv"
+    assert distribution["encodingFormat"] == "text/csv"
+    assert distribution["sha256"] == hashlib.sha256(raw).hexdigest()
+    assert (session.input_root / entry.generation_path).read_bytes() == raw
+    assert {field["name"] for field in dataset_fields(document)} == {"id", "name"}
+
+
+def test_single_column_mismatch_is_supported(tmp_path, monkeypatch):
+    raw = b"id\n1\n"
+    session = session_for(tmp_path, monkeypatch, "native", [("data.tsv", "csv", raw)])
+    document, _, _ = _generate_and_reconcile(session)
+    assert [field["name"] for field in dataset_fields(document)] == ["id"]
+    assert document["distribution"][0]["name"] == "data.tsv"
+    assert document["distribution"][0]["sha256"] == hashlib.sha256(raw).hexdigest()
+
+
+@pytest.mark.parametrize("name", ["data.tsv", "data.csv", "data.txt"])
+@pytest.mark.parametrize("sample", [False, True])
+def test_unnamed_column_is_descriptive_without_fabricated_extraction(
+    tmp_path, monkeypatch, name, sample
+):
+    raw = b",RHEA_ID,DIRECTION,MASTER_ID,ID\n0,1,LR,1,P12345\n"
+    session = session_for(tmp_path, monkeypatch, "auto", [(name, "csv", raw)], sample)
+    document, selected, warnings = _generate_and_reconcile(session)
+    entry = next(iter(session.entries.values()))
+    assert selected == "native"
+    fields = list(dataset_fields(document))
+    assert [field["name"] for field in fields] == [
+        "Unnamed_column_1",
+        "RHEA_ID",
+        "DIRECTION",
+        "MASTER_ID",
+        "ID",
+    ]
+    first = fields[0]
+    assert "blank header" in first["description"]
+    assert "placeholder" in first["description"]
+    assert "extract" not in first["source"]
+    assert fields[1]["source"]["extract"] == {"column": "RHEA_ID"}
+    assert fields[1]["examples"] == ["1"]
+    assert not any(
+        "placeholder" in warning or "Column examples unavailable" in warning
+        for warning in warnings
+    )
+    assert document["distribution"][0]["name"] == name
+    assert document["distribution"][0]["sha256"] == entry.original_sha256
+    assert (session.input_root / entry.generation_path).read_bytes() == raw
+    validation = validate_dataset(document)
+    assert validation.is_valid, validation.errors
+
+
+def test_multiple_unnamed_columns_do_not_collide_with_source_header(
+    tmp_path, monkeypatch
+):
+    raw = b",Unnamed_column_1,,value\n0,actual,2,ok\n"
+    session = session_for(tmp_path, monkeypatch, "auto", [("data.csv", "csv", raw)])
+    document, selected, _ = _generate_and_reconcile(session)
+    assert selected == "native"
+    fields = list(dataset_fields(document))
+    assert [field["name"] for field in fields] == [
+        "Unnamed_column_1_2",
+        "Unnamed_column_1",
+        "Unnamed_column_3",
+        "value",
+    ]
+    assert "extract" not in fields[0]["source"]
+    assert fields[1]["source"]["extract"] == {"column": "Unnamed_column_1"}
+    assert "extract" not in fields[2]["source"]
+
+
+def test_explicit_baker_does_not_invent_unnamed_column(tmp_path, monkeypatch):
+    session = session_for(
+        tmp_path, monkeypatch, "croissant-baker", [("data.csv", "csv", b",id\n0,1\n")]
+    )
+    with pytest.raises(UploadSessionError, match="native metadata generator"):
+        _generate_and_reconcile(session)
+
+
+def test_gzip_unnamed_column_uses_native_without_changing_content(
+    tmp_path, monkeypatch
+):
+    raw = gzip.compress(b",id\n0,1\n", mtime=0)
+    session = session_for(
+        tmp_path, monkeypatch, "auto", [("data.csv.gz", "csv", raw)], sample=True
+    )
+    entry = next(iter(session.entries.values()))
+    entry.compression = "gzip"
+    document, selected, warnings = _generate_and_reconcile(session)
+    assert selected == "native"
+    fields = list(dataset_fields(document))
+    assert [field["name"] for field in fields] == ["Unnamed_column_1", "id"]
+    assert "extract" not in fields[0]["source"]
+    assert fields[1]["source"]["extract"] == {"column": "id"}
+    assert not any(
+        "placeholder" in warning or "Column examples unavailable" in warning
+        for warning in warnings
+    )
+    assert (session.input_root / entry.generation_path).read_bytes() == raw
+    assert document["distribution"][0]["name"] == "data.csv.gz"
